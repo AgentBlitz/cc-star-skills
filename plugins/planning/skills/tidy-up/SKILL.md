@@ -97,7 +97,8 @@ needs retiring, otherwise a roadmap.
 
 **4. Tidy.** **In the session** (`reference/method.md` › The tidy), in this order:
 1. **The register** (`reference/register.md`): `node $P/decisions.mjs`, the links checked pair by pair, then `--check`.
-2. **The archive:** each finished roadmap through `/archive-roadmap`, then the register written again.
+2. **The archive:** every finished roadmap through one `/archive-roadmap` run (its step 1 › Batch mode), which writes the
+   register again after the moves.
 3. **The split** (`reference/rule-map.md`): skeletons from `templates/root.md` and `templates/rules-file.md`, then
    `node $T/move.mjs` with the map, then the targeted edits the map names.
 4. **Enforcement**, with consent (`reference/enforcement.md`): anchored deny rules, each proven by a probe.

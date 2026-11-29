@@ -17,7 +17,7 @@
 | 3 | The measure | ✅ | `plugins/planning/scripts/measure.mjs`; `test/measure.test.mjs` | 105/105 tests (35 new); both genericity runs clean with `--require-deny`; validate passed; `measure.mjs --brief` on this repo prints one line naming platform-audit, with no `?` | For S4: `measure.mjs` exports the shared tokenizer (D20): `words(text)` (runs of non-space characters, as `wc -w` counts), `names(text)` (backticked names per line, `/`([^`\n]+)`/g`, unique, first-seen order) and `tokenize(text)` → `{ words, names }`. It also exports `stats`, `frontmatter`, `readBudgets`, `DEFAULT_BUDGETS`, `BUDGETS_FILE`, `STORY_PATTERNS`, `readTracker`, `measure`, `brief`. `.claude/budgets.json` is `{ root: { lines, bytes }, rules: { lines }, dueAt }`, any part optional |
 | 4 | The split tools | ✅ | `plugins/planning/skills/tidy-up/scripts/move.mjs`, `check-rules.mjs`, `nothing-lost.mjs`; `plugins/planning/scripts/check-paths.mjs`; `test/split-tools.test.mjs` | 139/139 tests (34 new); both genericity runs clean with `--require-deny`; validate passed; on the large fixture `move.mjs` places all 291 rules (root 22 lines, rules files 116–256), `check-rules` and `nothing-lost` pass (463 names: 452 new + 11 drop, 0 missing; 361 first words once each), every rule reassembles byte for byte, and every planted failure is caught and its restore passes | For S5: the rule-map format is `move.mjs --help` (D11: point at it, never restate it). Table `\| Lines \| First words \| To \| Also \|`; To is `root`, an area, `drop`, or `<place>#<slot>`; Also items, `;`-separated: `cut "…" [(reason)]`, `split at "…" → <area>`, `root takes "…"`, `pointer → <what>`, `drop (<reason>)`. Skeleton slots: `<!-- move: rules [slot] -->`, `<!-- move: other -->` (makes `## From the other areas`), `<!-- move: dropped -->`. Labels: `- **<name>** (from <place>): …`, which `check-rules` checks. Every paragraph of the old root is a rule the map must place (the intro and `@` imports too). `check-paths --except` takes targets, `file` or `file:line`, each with an optional ` — reason` |
 | 5 | `/tidy-up` itself | ✅ | `plugins/planning/skills/tidy-up/SKILL.md`; `reference/` (method, rule-map, quiz, loading, enforcement, register); `templates/` (root, rules-file, `roadmap/` plan, session-retire, session-register, session-split); `test/skill-lint.test.mjs`, `test/contract.test.mjs`; both manifests' descriptions | 174/174 tests (35 new: 26 skill-lint, 8 contract, 1 genericity); both genericity runs clean with `--require-deny`; validate passed; `SKILL.md` 143 lines (cap 200), description 1,034 characters; planted failures caught and restored (an unnamed reference file, a bad `/planning:` name, a reworded RULE in a tracker, a bad effort in a template) | For S6: the skill-lint table (`SKILLS` in `test/skill-lint.test.mjs`) caps archive-roadmap at 380, roadmap at 220 and session at 180 lines; S6 adds its README check there. Its `notFor` flag is set only where a description has a "Not for" today (handoff, tidy-up). `contract.test.mjs` reads `/roadmap`'s legend line and its `^> The last action` RULE line, `/archive-roadmap`'s three `grep -Ec` patterns, and `/calibrate-roadmap` 5c's "This block is what `autopilot.sh` parses" sentence: S6's edits keep those lines' form. `/tidy-up` step 4 names `/archive-roadmap` with no section pointer: S6 adds the pointer to batch mode there |
-| 6 | The hooks | ⬜ | | | |
+| 6 | The hooks | ✅ | `plugins/planning/skills/archive-roadmap/SKILL.md`, `roadmap/SKILL.md`, `session/SKILL.md`; `/tidy-up`'s archive step and `reference/method.md`; `test/hooks.test.mjs`; `test/frozen/archive-guards.txt`, `contracts.txt`; the README check in `test/skill-lint.test.mjs`; README drafts | 187/187 tests (13 new: 12 hooks, 1 skill-lint); both genericity runs clean with `--require-deny`; validate passed; the guard lines and THE RULE word for word against `6fa2f65`; the D23 skills and `autopilot.sh` unchanged since `6fa2f65`; 10 planted failures caught and restored | For S7, the trial must exercise what the gate reads only as text: the batch (three roadmaps, one manifest, one question, one commit), a log that declares its roadmap and names another live one (it must move), the fix and leave lines with the `--except` file, and a fixed file that was already modified (fixed, left out of the commit). On this repo the documented searches list every line S7 expects for platform-audit, 83 in all with the 12 logs that move, and match `check-paths --old`; they also list `plugins/planning/test/measure.test.mjs:381` (it skips once platform-audit is archived) and lines in this roadmap's own plan, prompts, brief and tracker, to leave with a reason. `archive-roadmap` is 378 lines (cap now 400) |
 | 7 | Trial: the fixture and this repo (by hand) | ⬜ | | | |
 | 8 | The replay (by hand) | ⬜ | | | |
 | 9 | Evals and release 1.9.0 (by hand) | ⬜ | | | |
@@ -35,6 +35,10 @@ Legend: ⬜ Not started · 🟡 In progress · ✅ Done · ⛔ Blocked
 - [ ] **For S7:** `measure.mjs` finds 5 live paths into archived roadmaps on this repo (`.gitignore:16`, `.planning/platform-audit/PLAN.md:54`, `.planning/tidy-up-skill/PLAN.md:209`, `plugins/showcase/toolkit/spikes/README.md:3`, `plugins/user-guides/test/genericity.mjs:5`), so the verdict stays due after platform-audit is archived. Some are deliberate (D16); S7 decides which to fix and which to leave.
 
 - [ ] **For S5/S7:** on this repo's own plan and prompts, `check-paths` reports 154 of 302 paths. Most are files a later session makes, paths in the reference project, or paths relative to the plan folder rather than `prompts/`. Re-pointing needs an `--except` list, or prompts that write repo-root paths. `check-rules.mjs`'s header says 1.9.0 (S9 keeps it equal to `plugin.json`). `decisions.mjs` now has its version header too (S5); S9 keeps both equal to `plugin.json`.
+
+- [ ] **For S7:** the manifest's live-path search follows D16, so it finds paths into a plan dir. It does not look for a path to a session log that moves (`.planning/sessions/<log>.md` → the archive). If the live archive leaves one, decide whether the search should take the logs' names too.
+
+- [ ] **For S7/S8:** `/session` step 2 still says to read `PLAN.md` whole before the prompt, while D14's prompts cite parts of it. The plan gave S6 only the number lookup there. Decide whether step 2 should read the parts the prompt cites.
 
 ## Review notes
 
@@ -191,3 +195,38 @@ Runtime: opus/high (autopilot attempt 1)
     a copied check keeps that header (D10; the S4 note asked for it). The genericity check allows `code.claude.com/docs` in
     `skills/tidy-up/reference/loading.md` only, since the prompt asks that file for doc links; a test covers it.
 
+### Session 6 — The hooks (2026-11-29)
+
+Runtime: opus/high (autopilot attempt 1)
+
+- **Landed:**
+  - **`/archive-roadmap`** (D16): several plan dirs in the argument and in step 1; a "Batch mode" section; four tiers, with the
+    `**Roadmap:**` field outranking Shared; the live paths in the manifest, in four groups, each fix or leave; a new step 6,
+    "After the move", so the digest and commit are step 7 and the report step 8; the wider commit pathspec; `Edit` in its tools.
+  - **`/roadmap`** (D2, D11, D13, D14): the next free numbers and the earlier decisions in step 1; "Numbered decision rows" (the
+    form's home) and "Where a lasting rule goes" (its home) in step 3; citations, the decisions line and the one
+    standing-rules line in step 6; the two-file exception.
+  - **`/session`** (D2, D13, D15): the answer as the next numbered row, staged on FAIL with the register; the number lookup; the
+    lasting rule between 4b and 4c; the budget line in 4d and the report.
+  - **`/tidy-up`:** its archive step and `method.md` point at batch mode. See-also blocks in all three skills.
+  - **README drafts:** the `/tidy-up` row and clause, "Numbered decisions and the register", "Tidying a project's context",
+    and batch mode, the steps after the move and the precedence under "Archiving finished roadmaps".
+  - **Tests:** `hooks.test.mjs` compares the guard lines, THE RULE, the legend, the frontmatter spec and the glob with
+    `test/frozen/` (and that text with `6fa2f65`); round-trips the documented row form; and runs the commands the three skills
+    give on the fixture.
+- **Small choices,** recorded here (standing rule 1):
+  - **The register is skipped when `.planning` is git-ignored.** `decisions.mjs` lists files with git, so there it writes an
+    empty register and exits 0 (checked in a temp repo).
+  - **Fixed, but not committed:** a file that already had uncommitted changes, or that git doesn't know. The commit must not
+    sweep up other work, and an unknown path fails it.
+  - **The commit first runs `git add` on the new `DIGEST.md`,** because a pathspec commit leaves out a file git doesn't know.
+  - **A hit the check finds that the manifest never listed** is reported, not fixed: nobody confirmed it.
+  - **In a batch,** a log with no field that fits several roadmaps goes to the one its `## Changes` names first. Shared
+    outranks Certain-by-`## Changes`, as the rule on shared logs already said.
+  - **With no register,** `/roadmap` skips the link, names the earlier number in the row's text, and says `/tidy-up` makes both.
+  - **The lasting-rules paragraph** adds one case to D13: with no root either, the rule goes in the plan's §4 (this plan's
+    standing rule 10).
+  - **The line cap** of `archive-roadmap` in skill-lint goes from 380 to 400, for S7's fixes.
+  - **"Not for" clauses** (D23) joined the three edited skills' descriptions.
+- **Deviations:** none from the prompt. The README check's first version failed with nothing planted (it took the `#` comments in
+  the README's code blocks for headings); it was fixed, and its plants were run again.

@@ -1,29 +1,34 @@
 ---
 name: archive-roadmap
-description: Retire a finished roadmap — move .planning/<slug>/ and its session logs into .planning/archive/<slug>/, write a one-page DIGEST.md of what was built, and commit the move. Triggers on "archive the roadmap", "retire this plan", "the roadmap is done — clean it up", "archive completed roadmaps", "/archive-roadmap". Produces .planning/archive/<slug>/ holding the original plan dir, its session logs, and DIGEST.md.
-allowed-tools: [Read, Write, Bash, Glob, Grep, AskUserQuestion, Agent]
-argument-hint: "[plan-dir] [force]"
+description: Retire one finished roadmap, or several in one run — move .planning/<slug>/ and its session logs into .planning/archive/<slug>/, write a one-page DIGEST.md of what was built, fix the live paths into the old place, and commit the move. Triggers on "archive the roadmap", "retire this plan", "the roadmap is done — clean it up", "archive completed roadmaps", "/archive-roadmap". Produces .planning/archive/<slug>/ holding the original plan dir, its session logs, and DIGEST.md. Not for a CLAUDE.md or rules files that have grown (that is /tidy-up), or for running a roadmap's next session (that is /session).
+allowed-tools: [Read, Write, Edit, Bash, Glob, Grep, AskUserQuestion, Agent]
+argument-hint: "[plan-dir ...] [force]"
 ---
 
 # Archive Roadmap — Retire a Finished Plan
 
 When the user invokes `/archive-roadmap`, move a completed roadmap and its session logs out
 of the active planning tree into `.planning/archive/<slug>/`, leaving a one-page digest
-behind.
+behind and no live path into the old place. One run can take several roadmaps (batch mode,
+step 1).
 
 > **See also:** `/roadmap` scaffolds the plan, `/session` advances it, `/autopilot` loops it
 > to the end — this is the last step. Archiving works because roadmap discovery is a
 > **depth-1 glob** (`.planning/*/TRACKER.md`): once a roadmap sits at
 > `.planning/archive/<slug>/`, `/session` and `/autopilot` stop seeing it, with no exclusion
 > logic anywhere. Session summaries keep the shared format defined in the `wrapup` skill.
+> `/tidy-up` measures what a project's sessions still load, and its archive step runs this
+> skill in batch mode.
 
 ## 1. Locate the roadmap and check its state
 
-- `$ARGUMENTS` may give a plan-dir path — honour it. It may also contain the bare word
-  `force` (see the pending-rows check below).
+- `$ARGUMENTS` may give a plan-dir path, or several — honour them (the same one twice counts
+  once). It may also contain the bare word `force` (see the pending-rows check below).
 - Otherwise Glob `.planning/*/TRACKER.md` and offer **all** of them via `AskUserQuestion`.
   Unlike `/session`, a tracker with **zero** pending rows is the *primary* target here — do
-  not filter to pending ones.
+  not filter to pending ones. Use `multiSelect`, so one run can take several; with more than
+  four, print the list and take the names as free text.
+- Two or more roadmaps run in **batch mode** (below).
 - The archive destination is `<parent-of-plan-dir>/archive/<name>/` — normally
   `.planning/archive/<slug>/`. `/roadmap` lets the user site a plan dir elsewhere, so derive
   the parent rather than hardcoding `.planning/`.
@@ -54,17 +59,33 @@ Then count the tracker rows — `grep -Ec '^\|.*(⬜|🟡)'`, `'^\|.*✅'`, `'^\
 incomplete roadmap is allowed; it just gains an `## Unfinished at archive time` section in
 the digest.
 
+### Batch mode: several roadmaps in one run
+
+- **The repo-wide guards run once:** not a git repo or `.planning` gitignored; a merge or
+  rebase in progress; and the `pgrep` half of the autopilot guard.
+- **The per-roadmap guards run for each roadmap:** the plan dir's name; its
+  `autopilot/autopilot.log`; its `sessions/`; its ignored files; its destination (two
+  roadmaps never resolve to the same one); and its tracker rows. `force` covers them all;
+  without it, ask about the incomplete ones in one question.
+- **Any guard that trips stops the whole batch before anything moves.** Never drop the
+  roadmap that tripped and archive the rest: report it, and let the user run again without
+  it.
+- **Run all the guards for all the roadmaps first,** then do each step below for the whole
+  batch: one attribution, one manifest and one question (steps 2–3), every roadmap's digest
+  material (step 4), every move (step 5), one set of steps after the move (step 6), and one
+  commit (step 7), with a `DIGEST.md` for each roadmap.
+
 ## 2. Attribute the session logs
 
 Session summaries live flat in `.planning/sessions/YYYY-MM-DD-<slug>.md` and, for older
-logs, carry no roadmap field. Classify every one of them into three tiers:
+logs, carry no roadmap field. Classify every one of them into four tiers:
 
 | Tier | Signal | Default |
 |---|---|---|
-| **Excluded** | a `**Roadmap:**` header field naming a **different** plan dir, **or** a `## Changes` section that names another roadmap's plan dir and not this one | never move — check this **first** |
+| **Excluded** | a `**Roadmap:**` header field naming a **different** plan dir, **or**, in a log without that field, a `## Changes` section that names another roadmap's plan dir and not this one | never move — check this **first** |
 | **Certain** | a `**Roadmap:**` header field naming this plan dir, **or** `.planning/<slug>/` inside the log's `## Changes` section | move |
 | **Likely** | `.planning/<slug>/` anywhere else in the file, **or** the filename's `YYYY-MM-DD` prefix falls inside the roadmap's git date window | offer |
-| **Shared** | names this slug **and** another `.planning/<other>/` that is still live | **leave in place**, and say why |
+| **Shared** | no `**Roadmap:**` header field, and names this slug **and** another `.planning/<other>/` that is still live (in batch mode: that is live and not in this batch) | **leave in place**, and say why |
 
 When testing for "another roadmap's plan dir", only count paths that are actual plan dirs —
 **ignore `.planning/sessions/` and `.planning/archive/`**. Every log lists its own summary
@@ -76,6 +97,15 @@ log that declares a different roadmap is not yours, however well its date fits. 
 rule the git date window — which by design matches on filename alone — drags in every
 concurrent log from every other roadmap active in the same fortnight. Tested against a real
 repo, that was its single largest false-positive source.
+
+The field outranks **Shared** too: a log that declares this roadmap is **Certain**, whatever
+other live roadmap it also names. Only a log with no field can be Shared, and then Shared
+outranks the two weaker signals, the paths in `## Changes` and the date window. So the order
+is: the field; Excluded; Shared; Certain by `## Changes`; Likely.
+
+In batch mode each log goes to one roadmap. A log with no field that fits several of them
+goes to the one whose plan dir its `## Changes` section names first, else the one it names
+first anywhere; the manifest lists it once, and says which others it fits.
 
 Scope the Certain check to the `## Changes` section — `awk '/^## Changes/{f=1;next} f&&/^## /{exit} f'` —
 not the whole file. A slug named in a *Resumption Context* or *Suggested opening prompt*
@@ -106,12 +136,49 @@ to the roadmap's history. Archive it; it is not a false positive.
 ## 3. Confirm the manifest
 
 `AskUserQuestion` cannot express "move 14 of these 17", so do not try. **Print** the manifest
-first, as three labelled numbered buckets, each line `N. 2026-08-13-foo.md — <first line of
-its ## Summary, truncated>`, followed by the plan-dir move and its resolved destination.
+first, as three labelled numbered buckets (Certain, Likely, and left in place: Shared), each
+line `N. 2026-08-13-foo.md — <first line of its ## Summary, truncated>`, followed by the
+plan-dir move and its resolved destination. In batch mode, print a section like that for each
+roadmap, numbered straight through. After the last roadmap come **the live paths** (below),
+numbered on from there.
 
 Then ask **one** question — *Certain only* (default) · *Certain + Likely* · *Plan dir only,
 no logs* · *Let me adjust the list*. The last option hands control back as free text ("drop
-3 and 7, add 12"), which you apply and re-print.
+3 and 7, add 12, leave 31"), which you apply and re-print. Each of the other answers accepts
+the live paths' proposed actions as printed.
+
+### The live paths into the old places
+
+The move breaks every path that points into a plan dir. Find them now, so that they are in
+the manifest. For each roadmap, exclude **every** moving plan dir and the archive:
+
+```bash
+git grep -n -I --untracked -F '.planning/<slug>' -- . ':(exclude).planning/archive' ':(exclude).planning/<slug>'
+git grep -n -I --untracked -E "['\"\`]\.planning['\"\`] *, *['\"\`]<slug>['\"\`]" -- . ':(exclude).planning/archive' ':(exclude).planning/<slug>'
+```
+
+The second finds a path that a script builds from segments. With Node, also run
+`node "${CLAUDE_PLUGIN_ROOT}/scripts/check-paths.mjs" --old <plan-dir>` (one `--old` for each
+roadmap), which finds segments split over lines; the manifest takes what either finds. Use
+the real plan dir and archive where they are not under `.planning/`.
+
+Then drop from the list:
+- a hit where the name goes on (slug `auth` matching `.planning/auth-v2/`);
+- any path **inside** an archived roadmap: the archive is never edited;
+- a log that moves with its roadmap, and `.planning/DECISIONS.md`, which step 6 writes again.
+
+Print the rest in four groups — docs, code, config, and the logs that stay — each line
+`N. <file>:<line> — <fix | leave: reason>`:
+- **fix:** it names a file or a folder that moves. This is the default in every group. A
+  `.gitignore` rule anchored at the old place is listed under config and re-anchored, which is
+  the offer step 5 makes: confirming the manifest accepts it.
+- **leave, with the reason:** it names the old place as a scope or as history, not a file that
+  moved ("this check never scanned `.planning/<slug>/`").
+
+Run `git status --porcelain -- <file>` on each file to be fixed, and mark the ones that are
+already modified or untracked: they are fixed, but left out of the commit.
+
+Not a git repo: skip this search, and say so.
 
 Because the manifest prints before anything moves, a wrong answer costs a re-run, not data.
 
@@ -130,7 +197,7 @@ only the extract enters context:
 | `## Deviations from PLAN.md` | `TRACKER.md` `## Session log` | `awk '/^## Session log/,0'` — that section exists *for* deviations |
 | `## Final file map` | union of `## Changes` bullets across the logs | `awk '/^## Changes/{f=1;next} f&&/^## /{exit} f' \| grep '^- ' \| sort -u` — the same section-safe form as step 2 (`## Decisions & Rationale` is optional, so a `/start/,/end/` range would run to EOF when it's absent) |
 | `## Unfinished at archive time` | the pending/blocked rows verbatim | only when incomplete |
-| `## Where everything went` | the move manifest + commit hash | computed in steps 5–6 |
+| `## Where everything went` | the move manifest + commit hash | computed in steps 5–7 |
 
 Two things worth getting right:
 
@@ -182,7 +249,8 @@ Two consequences, both sharp:
   never suggest that as a cleanup.
 
 If the plan dir contains ignored files, say so in the report and offer to append the
-equivalent rules for the new path to `.gitignore` so they stay excluded after the move.
+equivalent rules for the new path to `.gitignore` so they stay excluded after the move (the
+manifest already did, when the rule is anchored at the old place; step 6 writes it).
 
 - **Move the plan dir wholesale** — one `git mv` on the directory, never file by file. Real
   roadmap dirs grow `art/`, `concepts/`, `DESIGN-BRIEF.md`; enumerating contents silently
@@ -194,7 +262,33 @@ equivalent rules for the new path to `.gitignore` so they stay excluded after th
 - Report untracked files that rode along with the directory rename, but **do not stage
   them** — `art/` may hold large binaries, and auto-staging them is a surprise commit.
 
-## 6. Write DIGEST.md and commit
+## 6. After the move
+
+In batch mode, run this once, for all the roadmaps. The scripts need Node and git; when one
+is missing, skip what needs it, **say what was skipped**, and carry on — nothing here undoes
+the move or blocks the commit.
+
+1. **Fix the listed paths** with Edit, exactly as the manifest says: the new place in the same
+   form (`.planning/archive/<slug>/…`; from segments, `'.planning', 'archive', '<slug>'`; the
+   resolved name when the destination took a suffix). Fix the path, and change nothing else on
+   the line; in a session log, open only that line. Never edit a file under `<archive>/`.
+2. **Write the register again** when `.planning/DECISIONS.md` exists: the moves changed its
+   source paths. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/decisions.mjs"`; if it refuses
+   (exit 1), report its findings and leave the register as it is. With no register, say the
+   step was skipped. **Skip it when `.planning` is gitignored:** the script reads what git
+   lists, so it would write an empty register.
+3. **Check the old places:**
+   `node "${CLAUDE_PLUGIN_ROOT}/scripts/check-paths.mjs" --old .planning/<slug>` (one `--old` for
+   each roadmap), with the manifest's *leave* lines in a temporary `--except` file, as its
+   `--help` gives the form. A hit the manifest said to fix is an unfinished fix: finish it. A
+   hit the manifest never listed is reported, not fixed: nobody confirmed it.
+4. **The budget line:** `node "${CLAUDE_PLUGIN_ROOT}/scripts/measure.mjs" --brief`, kept for the
+   report. Its exit code 1 means due or needed, not a failure.
+5. **The `/tidy-up` candidates** (report only; edit nothing): the story lines that name an
+   archived roadmap, by slug or by title. They are the `file:line` entries of `stories.lines` in
+   `measure.mjs --json`, read through a script; keep the lines that name one.
+
+## 7. Write DIGEST.md and commit
 
 Write `<archive>/<slug>/DIGEST.md`, opening with a one-line status blockquote that mirrors
 `PLAN.md`'s:
@@ -213,8 +307,17 @@ back.
 Commit with an **explicit pathspec**:
 
 ```bash
-git commit -m "<message in the repo's convention>" -- <old-plan-dir> <archive>/<slug> <each moved log path>
+git add -- <archive>/<slug>/DIGEST.md          # new: a pathspec commit skips a file git doesn't know
+git commit -m "<message in the repo's convention>" -- <old-plan-dir> <archive>/<slug> <each moved log path> \
+  <each fixed file> .planning/DECISIONS.md .planning/decision-links.json .gitignore
 ```
+
+- **The second line is what step 6 changed.** List each fixed file by name, and the register,
+  the links file and `.gitignore` only when this run changed them and git tracks them: a path
+  git doesn't know fails the whole commit. A file the manifest marked as already modified stays
+  out, because the commit would sweep up work that isn't this run's; the report names it.
+- **In batch mode, one commit** carries the old dir, the archive dir, the logs and the digest of
+  every roadmap.
 
 - The pathspec **must include the old paths**, or the staged deletions go unrecorded and you
   commit an archive copy while the original stays put — the worst possible outcome.
@@ -225,15 +328,21 @@ git commit -m "<message in the repo's convention>" -- <old-plan-dir> <archive>/<
   hardcode a prefix.
 - Skip the commit entirely if `.planning` is gitignored or this is not a git repo, and say so.
 
-## 7. Report
+## 8. Report
 
-Print to the user:
+Print to the user, for each roadmap where it differs:
 
 - The destination path.
 - Sessions archived, session logs moved, and any logs **left behind** with the reason.
 - The commit short hash (or why no commit was made).
 - Any untracked files that rode along unstaged.
 - If the roadmap was incomplete, the unfinished-sessions warning and where it is recorded.
+- The live paths fixed and left (with each reason), any fixed file left out of the commit, and
+  any hit the check found that the manifest never listed.
+- The register written again, or that the step was skipped and why.
+- The `/tidy-up` candidates, as `file:line`, when there are any.
+- The budget line, as `measure.mjs --brief` printed it (or that it was skipped). It is a
+  statement; never turn it into a question.
 
 ## Rules
 
@@ -247,8 +356,12 @@ Print to the user:
   list; a wrong answer must cost a re-run, not data.
 - **Grep is a candidate generator, not an oracle.** `/wrapup` logs never name the tracker —
   the git date window is the only signal that finds them.
-- **Leave shared logs in place.** A log that also references another live roadmap stays in
-  `.planning/sessions/`; say so rather than moving it.
+- **Leave shared logs in place.** A log with no `**Roadmap:**` field that also references
+  another live roadmap (one not in this batch) stays in `.planning/sessions/`; say so rather
+  than moving it. A log that declares its roadmap is that roadmap's, and is never shared.
+- **A batch is all or nothing.** Any guard that trips, for any roadmap, stops it before
+  anything moves.
+- **Fix only what the manifest listed,** and never a file under the archive.
 - **Scope the commit with pathspecs** covering both the old and new paths. Never `git add -A`,
   and never sweep up unrelated work.
 - **Never archive while autopilot is running.** `autopilot.sh` runs without `set -e`, so a

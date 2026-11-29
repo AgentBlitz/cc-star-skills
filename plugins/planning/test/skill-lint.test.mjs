@@ -19,14 +19,14 @@ const TIDY = path.join(SKILLS_DIR, 'tidy-up');
 
 // The eight skills. cap: the line cap (its length at S5 plus headroom for S6's edits, at most 500). triggers: the
 // description lists trigger phrases. notFor: the description says what it is not for. wrapup is exempt from both: it
-// stays as it is (D23). The others without a "Not for" clause are those D23 leaves unchanged, or S6 has not reached.
+// stays as it is (D23). The others without a "Not for" clause are those D23 leaves unchanged.
 const SKILLS = [
-  { name: 'archive-roadmap', cap: 380, triggers: true, notFor: false },
+  { name: 'archive-roadmap', cap: 400, triggers: true, notFor: true },
   { name: 'autopilot', cap: 120, triggers: true, notFor: false },
   { name: 'calibrate-roadmap', cap: 150, triggers: true, notFor: false },
   { name: 'handoff', cap: 90, triggers: true, notFor: true },
-  { name: 'roadmap', cap: 220, triggers: true, notFor: false },
-  { name: 'session', cap: 180, triggers: true, notFor: false },
+  { name: 'roadmap', cap: 220, triggers: true, notFor: true },
+  { name: 'session', cap: 180, triggers: true, notFor: true },
   { name: 'tidy-up', cap: 200, triggers: true, notFor: true },
   { name: 'wrapup', cap: 120, triggers: false, notFor: false, exempt: true },
 ];
@@ -146,6 +146,18 @@ test('plugin.json and the marketplace entry list every skill', () => {
     const word = new RegExp(`(^|[\\s,(/])${s.name}([\\s,).:/]|$)`);
     assert.match(plugin.description, word, `plugin.json's description names ${s.name}`);
     assert.match(market.description, word, `the marketplace's description names ${s.name}`);
+  }
+});
+
+test('the README lists the eight skills: a row each in the planning table, and a clause in "Which one?"', () => {
+  // Not section(): the README's code blocks hold "# comment" lines.
+  const planning = read(path.join(REPO, 'README.md')).split(/^## /m).find((p) => p.startsWith('The `planning` plugin\n'));
+  const rows = [...planning.slice(0, planning.indexOf('\n### ')).matchAll(/^\| `\/([\w-]+)` *\|/gm)].map((m) => m[1]);
+  assert.deepEqual(rows.sort(), SKILLS.map((s) => s.name).sort());
+  const which = planning.match(/\*\*Which one\?\*\*[\s\S]*?\n\n/)[0];
+  for (const s of SKILLS) assert.ok(which.includes(`\`/${s.name}\``), `"Which one?" names /${s.name}`);
+  for (const h of ['Numbered decisions and the register', 'Archiving finished roadmaps', 'Tidying a project\'s context']) {
+    assert.match(planning, new RegExp(`^### ${h}$`, 'm'));
   }
 });
 

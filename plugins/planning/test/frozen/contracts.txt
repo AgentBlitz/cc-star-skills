@@ -1,0 +1,38 @@
+# The family's contracts at 6fa2f65: THE RULE, the legend, the frontmatter spec and the depth-1 glob. Each block names its file, and stays there word for word.
+===== skills/roadmap/SKILL.md
+> The last action of every session is to (1) confirm its verification gate passed, (2) update the row below, and (3) surface the next session's kickoff prompt. If a gate fails, mark the row ⛔, record the blocker here, and **stop** — do not start the next session. If you need a decision the plan doesn't settle and cannot ask for it, mark the row ⛔ with `Needs decision: <question — options>` and **stop**.
+===== skills/roadmap/SKILL.md
+- **Legend:** `⬜ Not started · 🟡 In progress · ✅ Done · ⛔ Blocked`.
+===== skills/roadmap/SKILL.md
+- Opens with the session's **runtime profile as YAML frontmatter** — the very first lines of the file, exactly in the form the `calibrate-roadmap` skill specifies (step 5c there): `---`, `model:`, `effort:`, `rationale:`, `---`. `autopilot.sh` parses this block; it must match the `**Runtime:**` line in PLAN.md.
+===== skills/calibrate-roadmap/SKILL.md
+c. **`prompts/session-N.md`** *(skip when invoked from `/roadmap` — it writes these itself)* — add (or replace) a YAML block as the **very first lines** of the file; never touch the body below it:
+
+   ```markdown
+   ---
+   model: opus
+   effort: high
+   rationale: cross-cutting refactor across three modules with a manual gate
+   ---
+   Paste everything below into a fresh Claude Code session …
+   ```
+
+   This block is what `autopilot.sh` parses, so keep it exact: line 1 is `---`; keys are `model`, `effort`, `rationale`; a closing `---`; `model` is `sonnet`, `opus` or `fable`; `effort` is `low`, `medium`, `high` or `max`; wrap `rationale` in double quotes if it contains `: `. It must match the `Runtime:` line in PLAN.md.
+===== skills/session/SKILL.md
+- Otherwise auto-detect via Glob on `.planning/*/TRACKER.md`.
+===== skills/calibrate-roadmap/SKILL.md
+- Otherwise Glob `.planning/*/TRACKER.md`; if several have pending (⬜/🟡) rows, use `AskUserQuestion` to pick one. If none exist, say to run `/roadmap` first and stop.
+===== skills/autopilot/SKILL.md
+- Otherwise Glob `.planning/*/TRACKER.md`; if several have pending (⬜/🟡) rows, use `AskUserQuestion` to pick one.
+===== skills/archive-roadmap/SKILL.md
+> **See also:** `/roadmap` scaffolds the plan, `/session` advances it, `/autopilot` loops it
+> to the end — this is the last step. Archiving works because roadmap discovery is a
+> **depth-1 glob** (`.planning/*/TRACKER.md`): once a roadmap sits at
+> `.planning/archive/<slug>/`, `/session` and `/autopilot` stop seeing it, with no exclusion
+> logic anywhere. Session summaries keep the shared format defined in the `wrapup` skill.
+===== skills/archive-roadmap/SKILL.md
+- Otherwise Glob `.planning/*/TRACKER.md` and offer **all** of them via `AskUserQuestion`.
+===== skills/session/SKILL.md
+- **A ⛔ row comes first.** THE RULE says not to start the next session past a blocker:
+===== scripts/autopilot.sh
+  for t in .planning/*/TRACKER.md; do

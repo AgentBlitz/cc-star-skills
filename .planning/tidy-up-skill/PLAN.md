@@ -1,6 +1,6 @@
 # tidy-up-skill — `/tidy-up`, and the `planning` plugin's guards against growth
 
-> **Status:** Planned 29 Nov 2026: 9 sessions. Sessions 1–5 done (29 Nov 2026); Session 6 is next. `planning` goes from 1.8.0 to 1.9.0 in Session 9.
+> **Status:** Planned 29 Nov 2026: 9 sessions. Sessions 1–6 done (29 Nov 2026); Session 7 is next. `planning` goes from 1.8.0 to 1.9.0 in Session 9.
 
 ## 1. Context
 
@@ -298,7 +298,8 @@ plugins/planning/
   test/
     fixture.mjs                     the fixture builder (D21)
     genericity.mjs                  the genericity check (D22)
-    *.test.mjs                      genericity, fixture, decisions, measure, split-tools, skill-lint, contract, evals-lint
+    *.test.mjs                      genericity, fixture, decisions, measure, split-tools, skill-lint, contract, hooks, evals-lint
+    frozen/*.txt                    the guard lines and contracts at 6fa2f65, which the hooks test compares
   evals/
     run.sh  bin/git  lib/scaffold.mjs  triggers/tidy-up.json  planning-*/{case.yaml,scaffold.sh}
 ```
@@ -1071,6 +1072,7 @@ released and tagged.
   - `measure.test.mjs` (S3);
   - `split-tools.test.mjs` (S4);
   - `skill-lint.test.mjs` and `contract.test.mjs` (S5);
+  - `hooks.test.mjs` and `frozen/*.txt` (S6);
   - `evals-lint.test.mjs` (S9).
 - In `plugins/planning/scripts/`: `decisions.mjs` (S2), `measure.mjs` (S3) and `check-paths.mjs` (S4).
 - In `plugins/planning/skills/tidy-up/`:
@@ -1081,6 +1083,7 @@ released and tagged.
 **Modified**
 - `.gitignore`: in planning; in S1; in S7's archive; in S9.
 - `plugins/planning/skills/archive-roadmap/SKILL.md`, `roadmap/SKILL.md` and `session/SKILL.md` (S6).
+- `plugins/planning/skills/tidy-up/SKILL.md` and `reference/method.md`: the archive step points at batch mode (S6).
 - `plugins/planning/.claude-plugin/plugin.json` and `.claude-plugin/marketplace.json`: the descriptions in S5, the versions in S9.
 - `README.md`: drafts in S6, final in S9.
 - `plugins/audit/test/genericity.mjs`: the deny-list path, fixed by S7's archive.

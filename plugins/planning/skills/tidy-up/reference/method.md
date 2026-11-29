@@ -63,9 +63,9 @@ word for word in the session log, and, on the roadmap path, as numbered rows in 
 In this order, because each step changes what the next one reads:
 1. **The register** (`reference/register.md`). It gives every decision row one line, so a prompt can cite a number instead
    of a whole section.
-2. **The archive.** Run `/archive-roadmap` for each finished roadmap. Its guards and its manifest-first rule hold. The moves
-   change the rows' source paths, so write the register again afterwards, and check the old places with
-   `check-paths.mjs --old`.
+2. **The archive.** Run `/archive-roadmap` once, with every finished roadmap (its step 1 › Batch mode). Its guards and its
+   manifest-first rule hold, and it makes its own commit. The moves change the rows' source paths, so its "After the move"
+   step fixes the live paths, writes the register again and checks the old places with `check-paths.mjs --old`; confirm it did.
 3. **The split.** Copy `templates/root.md` to a scratch skeleton folder as `root.md`, and `templates/rules-file.md` as
    `<area>.md` for each area; write their structural text (the title, the scope lines, "Before you start" with one line per rules file, and the
    register's line only when the project has a register). Then:

@@ -17,11 +17,12 @@ marketplace only registers the catalogue; you enable the plugins you want.
 |-------------|--------------|
 | `/roadmap`  | Turn a large goal (or spec docs, or an approved plan) into a phased, multi-session build plan where each session fits one fresh context window. Produces `.planning/<slug>/` with `PLAN.md`, `TRACKER.md`, and one kickoff prompt per session. A second pass rates every session and records its model/effort runtime profile. |
 | `/calibrate-roadmap` | Rate each pending session — which model (`sonnet`/`opus`/`fable`) and how much effort — and write that profile into `PLAN.md` and the kickoff prompts. Runs inside `/roadmap`; run it on its own to retrofit an older roadmap, or to re-rate one after sessions blocked or had to be escalated. |
-| `/session`  | Execute the next pending session of a roadmap end to end — re-establish context, do the work, run the verification gate, write the session summary, update the tracker, commit, and surface the next kickoff prompt. A ⛔ row halts it rather than being skipped; a ⛔ `Needs decision:` row is answered interactively — it asks you, records the decision in `PLAN.md`, then runs that session. |
+| `/session`  | Execute the next pending session of a roadmap end to end — re-establish context, do the work, run the verification gate, write the session summary, update the tracker, commit, and surface the next kickoff prompt. A ⛔ row halts it rather than being skipped; a ⛔ `Needs decision:` row is answered interactively — it asks you, records the decision in `PLAN.md` as the next numbered row, then runs that session. When a roadmap finishes, it prints the budget line. |
 | `/wrapup`   | Commit all changes and write a session summary to `.planning/sessions/` for context continuity across conversations. |
 | `/handoff` | Like `/wrapup`, plus generate a ready-to-paste continuation prompt for a fresh Claude context (formerly `/next`). |
 | `/autopilot` | Hand you the terminal command that runs every remaining roadmap session unattended — a fresh `claude` process per session, each at its own model/effort profile — until the tracker is complete, a gate fails, a session needs a human, or an iteration cap is hit. The loop itself is `scripts/autopilot.sh`, run outside Claude. |
-| `/archive-roadmap` | Retire a finished roadmap — move `.planning/<slug>/` and its session logs into `.planning/archive/<slug>/`, write a one-page `DIGEST.md` of what was built, and commit the move. Archived roadmaps stop costing context in every later session. |
+| `/archive-roadmap` | Retire one finished roadmap, or several in one run — move `.planning/<slug>/` and its session logs into `.planning/archive/<slug>/`, write a one-page `DIGEST.md` of what was built, fix the live paths into the old place, and commit the move. Archived roadmaps stop costing context in every later session. |
+| `/tidy-up` | Measure what a project's sessions load before they start, say whether a tidy is due, and do it without changing what the project does — split a grown `CLAUDE.md` into a short root and path-scoped `.claude/rules/` files, write a decision register, archive finished roadmaps, and re-point the live prompts. A small tidy runs in the session; a big one becomes a roadmap. |
 
 The session-running skills share one session-summary format, defined in the `wrapup` skill.
 
@@ -30,7 +31,16 @@ prompt to resume in a fresh chat · `/session` = advance a `/roadmap` plan by
 exactly one phase (it includes its own wrapup) · `/autopilot` = loop `/session`
 to the end of the roadmap without you · `/calibrate-roadmap` = (re-)rate each
 session's model and effort · `/archive-roadmap` = retire the roadmap
-once it's done.
+once it's done · `/tidy-up` = slim what every session loads, when the budget
+line says it's due.
+
+**What `/roadmap` writes for its sessions to read.** Each kickoff prompt's "Read
+first" is a list of citations: decision numbers, rules files, and sections or
+line ranges, with a whole file only when the session works on it. A "Decisions
+this session applies" line gives the numbers, one line points at the root
+`CLAUDE.md` for the standing rules, and Boundaries cite numbers instead of
+repeating their text. A lasting rule goes in `.claude/rules/<area>.md`, or in
+the root only if it holds in every session, and never with its story.
 
 ### Autopilot
 
@@ -141,7 +151,7 @@ headless note in its system prompt — never end your turn to wait for backgroun
 work; don't ask, mark the row ⛔ `Needs decision: <question — options>` and
 stop; record the `Runtime:` you ran at — and `/session` answers a
 `Needs decision:` row interactively: it asks you, records the decision in
-`PLAN.md`, and carries on. Those `Runtime:` lines in the tracker are what
+`PLAN.md` as the next numbered row, and carries on. Those `Runtime:` lines in the tracker are what
 `/calibrate-roadmap` reads when it re-rates a roadmap.
 
 **Subscription limits (always on, no flags).** If a run dies because the 5-hour
@@ -212,6 +222,35 @@ never re-rates a ✅ session and never touches `TRACKER.md`'s table. A profile i
 a floor, not a ceiling: autopilot may escalate above it on a genuine stall, but
 never runs below it.
 
+### Numbered decisions and the register
+
+`/roadmap` writes `PLAN.md` §3 as numbered rows — `| D<n> | **Title.** … |` for
+decisions, `| R<n> | … |` for reconciliations — and carries the numbers on
+across the project's roadmaps, so a prompt can cite `D42` instead of sending a
+session through a whole plan. `/session` records a `Needs decision:` answer as
+the next row, and looks a cited number up.
+
+The **register** gives every row one line: its number, its first words, its
+status and its source `path:line`. It is two files:
+
+- `.planning/DECISIONS.md` is generated; never edit it by hand.
+- `.planning/decision-links.json` is kept by hand: which row replaces, replaces
+  in part, amends or adds to which, and where the project-wide numbering starts.
+
+```bash
+node <plugin-path>/scripts/decisions.mjs            # write the register
+node <plugin-path>/scripts/decisions.mjs --check    # stale, a gap, a duplicate, a bad link: exit 1
+node <plugin-path>/scripts/decisions.mjs --next     # the next free numbers, e.g. "D28 R36"
+node <plugin-path>/scripts/decisions.mjs --help     # the formats
+```
+
+`/tidy-up` makes the register; from then on `/roadmap`, `/session` and
+`/archive-roadmap` write it again whenever they add or move a row. Nothing is
+renumbered: where older roadmaps each restarted at D1, their rows are indexed by
+roadmap (`old-slug/D4`), and the project-wide sequence starts after the highest
+number found. A project with no register works as before: the next number comes
+from the `PLAN.md` files, and the skills say what they skipped.
+
 ### Archiving finished roadmaps
 
 `.planning/` only grows. A finished roadmap's `PLAN.md`, `TRACKER.md` and 50-odd
@@ -223,6 +262,7 @@ re-discovering dead roadmaps. `/archive-roadmap` retires one:
 /archive-roadmap                    # pick from the roadmaps it finds
 /archive-roadmap .planning/<slug>   # or name one
 /archive-roadmap .planning/<slug> force   # archive even with pending/blocked rows
+/archive-roadmap .planning/<a> .planning/<b>   # several, in one run
 ```
 
 It moves the plan dir to `.planning/archive/<slug>/`, sweeps that roadmap's
@@ -231,6 +271,19 @@ session logs into `.planning/archive/<slug>/sessions/`, writes a one-page
 and anything left unfinished), and commits the move with `git mv` so history
 follows the files. It always prints the full manifest for you to confirm
 *before* anything moves.
+
+**Several in one run.** The repo-wide guards run once and the others for each
+roadmap, and any guard that trips stops the whole batch before anything moves.
+There is one manifest, one question and one commit, with a digest per roadmap.
+
+**The paths that would break.** The manifest also lists every live path into the
+old places — in docs, code, config and the session logs that stay — each with
+its proposed action: fix it, or leave it with a reason. After the move it fixes
+the ones you confirmed, writes the decision register again when there is one,
+checks that nothing live still points into the old place, prints the budget
+line, and lists the story lines that name an archived roadmap as `/tidy-up`
+candidates (it only reports those). Files that already had uncommitted changes
+are fixed but left out of its commit.
 
 **Why `.planning/archive/` and not a flag.** Roadmap discovery is a **depth-1
 glob** — `.planning/*/TRACKER.md`, in `/session`, `/autopilot` and
@@ -241,8 +294,9 @@ exclusion logic anywhere. Don't "fix" that glob to recurse — it's load-bearing
 Session logs are attributed by their `**Roadmap:**` header field (written by
 `/session`), by the plan-dir paths in their `## Changes` section, and by the
 roadmap's git date window — the last of which is what catches `/wrapup` logs
-that never name a tracker. Logs that also belong to a still-live roadmap are
-left where they are.
+that never name a tracker. The `**Roadmap:**` field wins over every other
+signal. A log without one that also names a still-live roadmap is left where it
+is.
 
 Archiving is one-way: there's no restore flag, because reversing it is a
 `git mv` back, and the digest's "Where everything went" section spells it out.
@@ -254,6 +308,43 @@ skill reports those files and never stages them — but it also means an archive
 directory can hold files git has no copy of. Reverse an archive with `git mv`,
 never by deleting the archive directory: `git reset --hard` will not bring
 ignored files back.
+
+### Tidying a project's context
+
+A project that runs roadmap after roadmap grows what every session loads: the
+root `CLAUDE.md` gains a rule and its story each session, decisions pile up with
+no index, and finished roadmaps stay in the live tree. `/tidy-up` measures that
+and cures it; the other skills keep it from growing back.
+
+```text
+/tidy-up            # measure, map every rule, ask, tidy
+/tidy-up measure    # the report and the budget line; writes nothing
+/tidy-up roadmap    # plan the tidy as a roadmap, whatever its size
+```
+
+It maps every rule of the root to one of four places — the root, a path-scoped
+`.claude/rules/<area>.md`, a one-line pointer to whatever already enforces it, or
+a drop list with a reason — and moves the text with a script that cuts it, never
+retypes it. Its gate proves that nothing was lost, that every rules file parses
+and is named by the root, and that every path resolves; then a fresh agent with
+only the new root answers questions about the next session's work. A root under
+about 400 lines is tidied in the session; a bigger one, or a project with a dead
+component to retire, gets a tidy-up roadmap. Deny rules, copied checks and
+changed budgets need your consent.
+
+**The budget line** is one statement, printed by `/session` when a roadmap
+finishes and by `/archive-roadmap` after a move:
+
+```text
+context: due — root 212/250 lines · rules 6 files, largest 281/320 · 1 finished roadmap waiting (x) · register current
+```
+
+*Needed* means a maximum is passed (the root at 250 lines or 20,480 bytes, a
+rules file at 320 lines). *Due* means 80% of one, a finished roadmap waiting to
+be archived, a stale register, or a live path into an archived roadmap. *Lean* is
+everything else. `.claude/budgets.json` overrides the numbers
+(`measure.mjs --help` gives its form). `/tidy-up` and its scripts need git and
+Node 20 or later.
 
 ## The `copilot` plugin
 

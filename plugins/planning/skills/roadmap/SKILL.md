@@ -1,6 +1,6 @@
 ---
 name: roadmap
-description: Turn a large goal — or a set of existing planning/spec docs, or an already-approved plan — into a phased, multi-session build plan where each session fits one fresh context window and carries its own model/effort runtime profile. Triggers on "break this into sessions", "make a multi-session plan", "roadmap this", "scaffold a phased plan". Produces .planning/<slug>/ with PLAN.md, TRACKER.md, and one kickoff prompt per session.
+description: Turn a large goal — or a set of existing planning/spec docs, or an already-approved plan — into a phased, multi-session build plan where each session fits one fresh context window and carries its own model/effort runtime profile. Triggers on "break this into sessions", "make a multi-session plan", "roadmap this", "scaffold a phased plan". Produces .planning/<slug>/ with PLAN.md, TRACKER.md, and one kickoff prompt per session. Not for work that fits one context window (use plan mode), running a roadmap's next session (that is /session), or slimming what sessions load (that is /tidy-up).
 allowed-tools: [Read, Write, Glob, Grep, Bash, Agent, AskUserQuestion]
 argument-hint: "[goal | docs path | approved plan]"
 effort: max
@@ -10,7 +10,7 @@ effort: max
 
 When the user invokes `/roadmap`, turn a big goal into a phased plan that runs **one session per fresh context window**, then run each session with `/session`.
 
-> **See also:** `/session` runs the next pending session of a roadmap; `/calibrate-roadmap` rates each session's model/effort (step 4 here, and re-runnable on its own); `/archive-roadmap` retires a finished one into `.planning/archive/`; `/wrapup` and `/handoff` handle single-session housekeeping. This family shares one session-summary format (defined in the `wrapup` skill).
+> **See also:** `/session` runs the next pending session of a roadmap; `/calibrate-roadmap` rates each session's model/effort (step 4 here, and re-runnable on its own); `/archive-roadmap` retires a finished one into `.planning/archive/`; `/tidy-up` measures what the project's sessions load, and makes the decision register; `/wrapup` and `/handoff` handle single-session housekeeping. This family shares one session-summary format (defined in the `wrapup` skill).
 
 ## When to use this vs plan mode
 
@@ -32,6 +32,16 @@ Take the goal from `$ARGUMENTS`. Valid input sources, in priority order:
 
 If it points at docs or a prior plan, **read them and reconcile**: where they conflict, state the conflict explicitly and which one wins (and why). Capture these in PLAN.md's "Cross-cutting decisions & reconciliations" section.
 
+**The decisions already made.** Decisions are numbered across the project's roadmaps, so find two things before you plan:
+
+- **The next free numbers:** `node "${CLAUDE_PLUGIN_ROOT}/scripts/decisions.mjs" --next` prints them as `D<n> R<n>`. It scans the `PLAN.md` files, the archive's included, so it needs no register. This scan is separate from roadmap discovery, which stays the depth-1 glob. Without Node, this prints the same from the highest numbers found (without git either, start at D1 and R1, and say so):
+
+  ```bash
+  git grep -h --untracked -o -E '^\|[[:space:]]*[DR][0-9]+|^[[:space:]]*[-*] +\*\*[DR][0-9]+' -- '.planning/*PLAN.md' | grep -oE '[DR][0-9]+' | sed -E 's/^([DR])0*/\1 /' | awk '$2>m[$1]{m[$1]=$2} END{print "D" m["D"]+1, "R" m["R"]+1}'
+  ```
+
+- **The earlier decisions this plan touches:** search the register (`.planning/DECISIONS.md`) and open only the rows you need, at their Source. With no register, search the rows of the `PLAN.md` files, the archive's included, through a script (`decisions.mjs --json` gives each row's number, first words, file and line; without Node, `git grep` the topic's words over `'.planning/*PLAN.md'`). **Never read every older §3.**
+
 Optionally launch up to **3 Explore agents in parallel** to ground the plan in the actual codebase — existing patterns, utilities to reuse, the current architecture. Record which existing code is **frozen / signed off** (do not change) vs. **to-be-built**.
 
 ## 2. Clarify — small and bounded
@@ -49,11 +59,40 @@ The authoritative plan. Open with a one-line **status blockquote** (`> **Status:
 
 - **`## 1. Context`** — why this is being built, what it is, the intended outcome, and **what's frozen / signed off**. Note any doc reconciliations and which source wins.
 - **`## 2. Target architecture`** (or Overview) — the end state, with a diagram or concise description.
-- **`## 3. Cross-cutting decisions & reconciliations`** — confirmed decisions and where the source docs disagreed + the resolution.
-- **`## 4. How the sessions work`** — the discipline (see below): each session reads the context docs, does its work within boundaries, confirms its verification gate, updates `TRACKER.md`, and surfaces the next kickoff prompt; if a gate fails, stop and record the blocker; if it needs a decision the plan doesn't settle and cannot ask, stop with a ⛔ `Needs decision:` row. Step 4 adds the runtime-profiles paragraph here.
-- **`## 5. The N sessions`** — one subsection per session, each with **Objective / Do / Boundaries / Verification gate** (step 4 adds a **Runtime** line). Size each to one fresh context window.
+- **`## 3. Cross-cutting decisions & reconciliations`** — confirmed decisions and where the source docs disagreed + the resolution, as **numbered rows** (below).
+- **`## 4. How the sessions work`** — the discipline (see below): each session reads the context docs, does its work within boundaries, confirms its verification gate, updates `TRACKER.md`, and surfaces the next kickoff prompt; if a gate fails, stop and record the blocker; if it needs a decision the plan doesn't settle and cannot ask, stop with a ⛔ `Needs decision:` row. Step 4 adds the runtime-profiles paragraph here. It also carries **where a lasting rule goes** (below), word for word.
+- **`## 5. The N sessions`** — one subsection per session, each with **Objective / Do / Boundaries / Verification gate** (step 4 adds a **Runtime** line). Size each to one fresh context window. A Do item for a lasting rule names the rules file it goes in ("add to `.claude/rules/api.md`: <the rule>"), never "`CLAUDE.md`: <the rule>", and never with its story.
 - **`## 6. File map`** — new / modified / unchanged files at a glance.
 - **`## 7. Verification`** — how the whole thing is validated end to end.
+
+### Numbered decision rows
+
+The form of §3's rows. Every skill that reads or adds one points here:
+
+```markdown
+### Decisions
+
+| # | Decision |
+|---|---|
+| D<n> | **Title.** text |
+
+### Reconciliations
+
+| # | Reconciliation |
+|---|---|
+| R<n> | **Title.** text |
+```
+
+- **Numbers run on across the project's roadmaps:** start at the next free ones from step 1, use each once, leave no gaps, and never renumber or reuse one. An older plan keeps its own numbers.
+- **One row, one line.** Write a `|` inside a cell as `\|`, or inside backticks.
+- **A row that replaces, replaces in part, amends or adds to an earlier one** names that number in its text, and gets a link in `.planning/decision-links.json` (`decisions.mjs --help` defines the file and the kinds). Read both rows in full before you choose the kind: a row replaced whole no longer binds; a row replaced in part still does. Never edit the earlier row.
+- **When there is a register** (`.planning/DECISIONS.md`), write it again once §3 is final: `node "${CLAUDE_PLUGIN_ROOT}/scripts/decisions.mjs"`, then `--check`. With no register, skip it and the link, and say so: `/tidy-up` makes both. Without Node, skip the rewrite, and say the register is stale.
+
+### Where a lasting rule goes
+
+Every plan's §4 carries this paragraph, and `/session` step 4 follows it:
+
+> **Lasting rules.** A rule a session makes that outlives the session goes in `.claude/rules/<area>.md` for its area, or in the root `CLAUDE.md` only if it holds in every session. It never carries its story ("from session N …"), and it keeps its decision number. A project with no rules files puts it in the root, and the budget line says when a tidy is due; with no root either, it goes in this section.
 
 ## 4. Calibrate runtime profiles — the second pass
 
@@ -80,8 +119,11 @@ One self-contained kickoff prompt per session. Each file:
 
 - Opens with the session's **runtime profile as YAML frontmatter** — the very first lines of the file, exactly in the form the `calibrate-roadmap` skill specifies (step 5c there): `---`, `model:`, `effort:`, `rationale:`, `---`. `autopilot.sh` parses this block; it must match the `**Runtime:**` line in PLAN.md.
 - Then the paste line: "Paste everything below into a fresh Claude Code session in the `<repo>` repo. It has a runtime profile in the frontmatter above — set it first with `/model <model>` and `/effort <effort>` (autopilot applies it automatically)." then a `---` divider.
-- States **Session N of M** and lists the **context docs to read first** (the source/spec docs + `PLAN.md` + `TRACKER.md`, and confirm the prior session is ✅).
-- Restates that session's **Objective / Do / Boundaries / Verification gate** (self-contained — the reader shouldn't need to hunt through PLAN.md).
+- States **Session N of M**, then the two lines that stand in for repeated text:
+  - `**Decisions this session applies:** D12, D15, R4.` — the numbers only;
+  - ``**Standing rules:** the root `CLAUDE.md`.`` — one line, or `PLAN.md §4` when the project has no root. Never repeat the rules in the prompt.
+- Lists the **context docs to read first**, under `## Read first`, as **citations** (the source/spec docs + `PLAN.md` + `TRACKER.md`, and confirm the prior session is ✅): `PLAN.md` by section and decision number (`§4; §3: D12 and R4; §5 Session N`), the rules files for what the session touches, and other docs by section or line range (`path:N-M`). Cite a whole file only when the session works on it, and an earlier decision by its number, never a whole older §3. `measure.mjs --help` lists the citation forms whose words it counts.
+- Restates that session's **Objective / Do / Verification gate** (self-contained — the reader shouldn't need to hunt through PLAN.md), and its **Boundaries**, which cite decision numbers instead of restating their text.
 - Ends with a **`## Finish`** block: (1) confirm the gate passed, (2) update `TRACKER.md` (row → ✅, session-log entry), (3) output the next session's kickoff prompt from `prompts/session-(N+1).md` — or declare the roadmap complete if it's the last one.
 - Notes near the top that the reader can instead just run **`/session`**, which does all of this automatically.
 
@@ -99,6 +141,8 @@ Print to the user:
 - **Each session must fit one fresh context window** — if a session looks too big, split it.
 - **Every session needs a concrete, runnable verification gate** — something that can actually pass or fail, not a vague "looks done".
 - **Every session carries a runtime profile**, rated in the step-4 pass; when unsure, `opus / medium`.
-- **Leave no open decisions in the plan.** Unattended sessions can't ask; settle forks in step 2 and record them in PLAN.md §3.
+- **Leave no open decisions in the plan.** Unattended sessions can't ask; settle forks in step 2 and record them in PLAN.md §3, as numbered rows.
+- **Never restate a decision where its number will do,** and never send a session through a whole older plan.
 - **Reference the shared session-summary format** (defined in the `wrapup` skill) and the calibration rubric (defined in the `calibrate-roadmap` skill); never restate or fork them.
-- Don't add files beyond `PLAN.md`, `TRACKER.md`, and `prompts/session-*.md`.
+- Don't add files beyond `PLAN.md`, `TRACKER.md`, and `prompts/session-*.md`. The two exceptions sit beside the plan dirs: `.planning/DECISIONS.md`, written again when it exists, and `.planning/decision-links.json`, which gains this plan's links.
+- **Old projects keep working:** with Node, git, a root `CLAUDE.md`, `.claude/rules/` or a register missing, say what was skipped and carry on. Without Node, the next numbers come from step 1's `git grep`.
