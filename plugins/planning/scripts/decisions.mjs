@@ -1,8 +1,9 @@
 #!/usr/bin/env node
-// decisions.mjs: writes and checks a project's decision register, .planning/DECISIONS.md, from the numbered
-// rows of every PLAN.md (and QUESTIONS.md) under .planning/, and the hand-kept .planning/decision-links.json.
-// Part of the planning plugin. Node built-ins only; it reads only what `git ls-files` lists, or the paths it is
-// given, and writes only the register (or the --out path). `--help` defines both file formats.
+// decisions.mjs, from the planning plugin 1.9.0 (/tidy-up copies it into a project, with consent). It writes and
+// checks a project's decision register, .planning/DECISIONS.md, from the numbered rows of every PLAN.md (and
+// QUESTIONS.md) under .planning/, and the hand-kept .planning/decision-links.json. Node built-ins only; it reads
+// only what `git ls-files` lists, or the paths it is given, and writes only the register (or the --out path).
+// `--help` defines both file formats.
 
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';

@@ -16,7 +16,7 @@
 | 2 | The register | ✅ | `plugins/planning/scripts/decisions.mjs`; `test/decisions.test.mjs` | 70/70 tests (26 new); both genericity runs clean with `--require-deny`; validate passed; every planted `--check` failure caught and its restore passes; on this repo `--out <tmp>` then `--check --out <tmp>` pass, 133 legacy rows from 4 plans, `--next` gives D28 R36 | For S3: `decisions.mjs --json` (always exit 0) gives `register {path, exists, current, firstDifference}`, `problems[]`, `counts {D, R, Q, legacy}`, `sequenceStart`, `inferred`, `highest`, `next`, `qRanges[]`, `rows[]` (id, letter, number, raw, roadmap, file, line, shape, columns, prefix, title, text, firstWords, quirks, legacy, status) and `questions[]`. `--check` exits 1 with one finding a line. It also exports `firstWords`, `parseFile`, `analyse` and `render` |
 | 3 | The measure | ✅ | `plugins/planning/scripts/measure.mjs`; `test/measure.test.mjs` | 105/105 tests (35 new); both genericity runs clean with `--require-deny`; validate passed; `measure.mjs --brief` on this repo prints one line naming platform-audit, with no `?` | For S4: `measure.mjs` exports the shared tokenizer (D20): `words(text)` (runs of non-space characters, as `wc -w` counts), `names(text)` (backticked names per line, `/`([^`\n]+)`/g`, unique, first-seen order) and `tokenize(text)` → `{ words, names }`. It also exports `stats`, `frontmatter`, `readBudgets`, `DEFAULT_BUDGETS`, `BUDGETS_FILE`, `STORY_PATTERNS`, `readTracker`, `measure`, `brief`. `.claude/budgets.json` is `{ root: { lines, bytes }, rules: { lines }, dueAt }`, any part optional |
 | 4 | The split tools | ✅ | `plugins/planning/skills/tidy-up/scripts/move.mjs`, `check-rules.mjs`, `nothing-lost.mjs`; `plugins/planning/scripts/check-paths.mjs`; `test/split-tools.test.mjs` | 139/139 tests (34 new); both genericity runs clean with `--require-deny`; validate passed; on the large fixture `move.mjs` places all 291 rules (root 22 lines, rules files 116–256), `check-rules` and `nothing-lost` pass (463 names: 452 new + 11 drop, 0 missing; 361 first words once each), every rule reassembles byte for byte, and every planted failure is caught and its restore passes | For S5: the rule-map format is `move.mjs --help` (D11: point at it, never restate it). Table `\| Lines \| First words \| To \| Also \|`; To is `root`, an area, `drop`, or `<place>#<slot>`; Also items, `;`-separated: `cut "…" [(reason)]`, `split at "…" → <area>`, `root takes "…"`, `pointer → <what>`, `drop (<reason>)`. Skeleton slots: `<!-- move: rules [slot] -->`, `<!-- move: other -->` (makes `## From the other areas`), `<!-- move: dropped -->`. Labels: `- **<name>** (from <place>): …`, which `check-rules` checks. Every paragraph of the old root is a rule the map must place (the intro and `@` imports too). `check-paths --except` takes targets, `file` or `file:line`, each with an optional ` — reason` |
-| 5 | `/tidy-up` itself | ⬜ | | | |
+| 5 | `/tidy-up` itself | ✅ | `plugins/planning/skills/tidy-up/SKILL.md`; `reference/` (method, rule-map, quiz, loading, enforcement, register); `templates/` (root, rules-file, `roadmap/` plan, session-retire, session-register, session-split); `test/skill-lint.test.mjs`, `test/contract.test.mjs`; both manifests' descriptions | 174/174 tests (35 new: 26 skill-lint, 8 contract, 1 genericity); both genericity runs clean with `--require-deny`; validate passed; `SKILL.md` 143 lines (cap 200), description 1,034 characters; planted failures caught and restored (an unnamed reference file, a bad `/planning:` name, a reworded RULE in a tracker, a bad effort in a template) | For S6: the skill-lint table (`SKILLS` in `test/skill-lint.test.mjs`) caps archive-roadmap at 380, roadmap at 220 and session at 180 lines; S6 adds its README check there. Its `notFor` flag is set only where a description has a "Not for" today (handoff, tidy-up). `contract.test.mjs` reads `/roadmap`'s legend line and its `^> The last action` RULE line, `/archive-roadmap`'s three `grep -Ec` patterns, and `/calibrate-roadmap` 5c's "This block is what `autopilot.sh` parses" sentence: S6's edits keep those lines' form. `/tidy-up` step 4 names `/archive-roadmap` with no section pointer: S6 adds the pointer to batch mode there |
 | 6 | The hooks | ⬜ | | | |
 | 7 | Trial: the fixture and this repo (by hand) | ⬜ | | | |
 | 8 | The replay (by hand) | ⬜ | | | |
@@ -34,7 +34,7 @@ Legend: ⬜ Not started · 🟡 In progress · ✅ Done · ⛔ Blocked
 
 - [ ] **For S7:** `measure.mjs` finds 5 live paths into archived roadmaps on this repo (`.gitignore:16`, `.planning/platform-audit/PLAN.md:54`, `.planning/tidy-up-skill/PLAN.md:209`, `plugins/showcase/toolkit/spikes/README.md:3`, `plugins/user-guides/test/genericity.mjs:5`), so the verdict stays due after platform-audit is archived. Some are deliberate (D16); S7 decides which to fix and which to leave.
 
-- [ ] **For S5/S7:** on this repo's own plan and prompts, `check-paths` reports 154 of 302 paths. Most are files a later session makes, paths in the reference project, or paths relative to the plan folder rather than `prompts/`. Re-pointing needs an `--except` list, or prompts that write repo-root paths. `check-rules.mjs`'s header says 1.9.0 (S9 keeps it equal to `plugin.json`). `decisions.mjs` has no version header yet (D10; S5 adds one when the file is copied in).
+- [ ] **For S5/S7:** on this repo's own plan and prompts, `check-paths` reports 154 of 302 paths. Most are files a later session makes, paths in the reference project, or paths relative to the plan folder rather than `prompts/`. Re-pointing needs an `--except` list, or prompts that write repo-root paths. `check-rules.mjs`'s header says 1.9.0 (S9 keeps it equal to `plugin.json`). `decisions.mjs` now has its version header too (S5); S9 keeps both equal to `plugin.json`.
 
 ## Review notes
 
@@ -150,3 +150,44 @@ Runtime: opus/high (autopilot attempt 1)
 - **Deviations:**
   - The S3 note above yields to D10.
   - The reference's drop-list form, which PLAN §5 S5 quoted, records rewordings, and D8 rules those out. Added R8: `move.mjs --help` defines the drop list's form. Pointed §5 S5 and `prompts/session-5.md` at it, in a follow-up commit.
+
+### Session 5 — `/tidy-up` itself (2026-11-29)
+
+Runtime: opus/high (autopilot attempt 1)
+
+- **Landed:**
+  - `skills/tidy-up/SKILL.md` (143 lines): the frontmatter the plan gives; `$P` and `$T` named once through
+    `${CLAUDE_PLUGIN_ROOT}`; a route table (none, `measure`, `roadmap`); the Never list; steps 0–5, each naming its reference
+    file, with the in-session gate and the roadmap path rated by `/calibrate-roadmap` steps 2–4 and 5; headless; old projects.
+  - Six reference files: `method.md`, `rule-map.md`, `quiz.md`, `loading.md` (dated 29 Nov 2026, with doc links and how to
+    re-check), `enforcement.md` and `register.md`. Each points at its format's home (`move.mjs --help`,
+    `decisions.mjs --help`) instead of restating it.
+  - Templates: `root.md` (the ten sections in the reference's order, each with a `move.mjs` slot), `rules-file.md`, and
+    `roadmap/`: `plan.md` (§5 with the retire, register-and-archive and split sessions; §8 the rule map) and three prompts
+    in D14's form, with frontmatter autopilot reads.
+  - `test/skill-lint.test.mjs` (D23): one table of the eight skills; caps, triggers, "Not for", the `wrapup` exemption;
+    every named file exists and every named script runs `--help`; `/planning:<x>`; the manifests; `/tidy-up`'s shape; and the
+    templates run through `move.mjs`, `check-rules.mjs` and `nothing-lost.mjs` on the large fixture.
+  - `test/contract.test.mjs` (D23): the legend and the four emoji against `autopilot.sh`'s counters and `/archive-roadmap`'s
+    counts; `Needs decision:`; `/calibrate-roadmap`'s stated frontmatter against what `autopilot.sh` accepts, and every live
+    prompt and template read by `autopilot.sh`'s own `frontmatter_field`; THE RULE in every live and archived tracker; no table
+    above a status board.
+  - The manifests name `tidy-up`. No version bump.
+- **Small choices,** recorded here (standing rule 1):
+  - **No decision numbers in the plugin's text.** `D18` in a skill would read as the user's own D18, so the skill and its
+    reference files cite none, and a lint test holds that.
+  - **The root template has an `intro` slot** for the old root's opening and `@` imports (S4's map places them as rules).
+  - **The roadmap path orders the sessions** retire → register and archive → split, so that recording comes before deleting
+    and the root moves last. Nothing is committed on that path; the in-session path makes one commit.
+  - **The quiz's "next session"** is the next live roadmap's next prompt; with none, a task the user names.
+  - **The 🟡 guard** greps table rows only (`^\|.*🟡`), since every tracker's legend holds 🟡.
+  - **A command probe** for a deny rule uses `git push --dry-run ./no-such-remote`, which can reach no remote if the rule
+    lets it through.
+- **Deviations:**
+  - **D23's "Not for" clause.** D23 asks the lint for one, but also keeps `/calibrate-roadmap` and `/autopilot` unchanged, and
+    neither has one; this session may not edit the other seven. So the table has a `notFor` flag per skill, set where a clause
+    exists (handoff, tidy-up).
+  - **Script changes the text exposed** (Boundaries): `decisions.mjs`'s header now names planning 1.9.0, since the skill says
+    a copied check keeps that header (D10; the S4 note asked for it). The genericity check allows `code.claude.com/docs` in
+    `skills/tidy-up/reference/loading.md` only, since the prompt asks that file for doc links; a test covers it.
+

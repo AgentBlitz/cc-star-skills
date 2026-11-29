@@ -59,6 +59,11 @@ export const ALLOWED_HOSTS = [
     files: ['plugins/planning/scripts/autopilot.sh'],
     reason: "autopilot's --usage-check reads the signed-in account's own usage",
   },
+  {
+    at: ['code', 'claude', 'com'].join('.') + '/docs',
+    files: ['plugins/planning/skills/tidy-up/reference/loading.md'],
+    reason: "Claude Code's public docs, which /tidy-up's loading facts cite, with the date they were checked",
+  },
 ];
 
 // Bare names (no scheme) are matched only on these endings, so that code such as `set.app` passes.

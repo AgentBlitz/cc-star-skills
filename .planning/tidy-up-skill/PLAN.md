@@ -1,6 +1,6 @@
 # tidy-up-skill — `/tidy-up`, and the `planning` plugin's guards against growth
 
-> **Status:** Planned 29 Nov 2026: 9 sessions. Session 1 done (29 Nov 2026); Session 2 is next. `planning` goes from 1.8.0 to 1.9.0 in Session 9.
+> **Status:** Planned 29 Nov 2026: 9 sessions. Sessions 1–5 done (29 Nov 2026); Session 6 is next. `planning` goes from 1.8.0 to 1.9.0 in Session 9.
 
 ## 1. Context
 

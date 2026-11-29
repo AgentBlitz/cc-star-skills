@@ -8,7 +8,7 @@
       "source": "./plugins/planning",
       "version": "1.8.0",
       "license": "MIT",
-      "description": "Multi-session build planning skills (roadmap, calibrate-roadmap, session, wrapup, handoff, autopilot, archive-roadmap).",
+      "description": "Multi-session build planning skills (roadmap, calibrate-roadmap, session, wrapup, handoff, autopilot, archive-roadmap, tidy-up).",
       "author": { "name": "Kam Star" }
     },
     {

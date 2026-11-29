@@ -54,6 +54,14 @@ test("autopilot's usage host is allowed in autopilot.sh only", () => {
   assert.deepEqual(g.hostFindings(line), [usage]);
 });
 
+test("Claude Code's docs host is allowed in /tidy-up's loading.md only, and only under /docs", () => {
+  const docs = ['code', 'claude', 'com'].join('.');
+  const file = 'plugins/planning/skills/tidy-up/reference/loading.md';
+  assert.deepEqual(g.hostFindings(`[memory](https://${docs}/docs/en/memory.md)`, file), []);
+  assert.deepEqual(g.hostFindings(`https://${docs}/elsewhere`, file), [docs]);
+  assert.deepEqual(g.hostFindings(`https://${docs}/docs/en/memory.md`, 'plugins/planning/skills/tidy-up/SKILL.md'), [docs]);
+});
+
 test('the deny list has two tiers, and re: lines are regular expressions', () => {
   const { dir, file } = tempDeny();
   const d = g.loadDenyList(file);
