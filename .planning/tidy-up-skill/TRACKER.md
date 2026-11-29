@@ -13,7 +13,7 @@
 | # | Session | Status | Key artifacts | Verification | Notes |
 |---|---|---|---|---|---|
 | 1 | The harness and the fixture | ✅ | `plugins/planning/package.json`; `test/genericity.mjs`, `genericity.test.mjs`, `fixture.mjs`, `fixture.test.mjs`; `.gitignore` | 44/44 tests; both genericity runs clean with `--require-deny`; validate passed; `sources/` untracked and ignored, `test/.out/` ignored; `--require-deny` exits 2 with the list aside, 0 with it back | For S2: a build is `<dir>/project` with `truth.json` beside it. `truth.rows.decisions[]` gives id, raw, roadmap, file, line, shape (table, bullet or question), columns, prefix, title, text and quirks, but no first words (S2 makes them, D12). Rows: 32 table and 6 bullet (plus 3 question rows in large). D1–D7 and R1–R2 repeat across roadmaps; the highest are D18 and R5, so the sequence starts at D19 and R6. The fixture has no register or links file. See `fixture.mjs --help` |
-| 2 | The register | ⬜ | | | |
+| 2 | The register | ✅ | `plugins/planning/scripts/decisions.mjs`; `test/decisions.test.mjs` | 70/70 tests (26 new); both genericity runs clean with `--require-deny`; validate passed; every planted `--check` failure caught and its restore passes; on this repo `--out <tmp>` then `--check --out <tmp>` pass, 133 legacy rows from 4 plans, `--next` gives D28 R36 | For S3: `decisions.mjs --json` (always exit 0) gives `register {path, exists, current, firstDifference}`, `problems[]`, `counts {D, R, Q, legacy}`, `sequenceStart`, `inferred`, `highest`, `next`, `qRanges[]`, `rows[]` (id, letter, number, raw, roadmap, file, line, shape, columns, prefix, title, text, firstWords, quirks, legacy, status) and `questions[]`. `--check` exits 1 with one finding a line. It also exports `firstWords`, `parseFile`, `analyse` and `render` |
 | 3 | The measure | ⬜ | | | |
 | 4 | The split tools | ⬜ | | | |
 | 5 | `/tidy-up` itself | ⬜ | | | |
@@ -64,3 +64,24 @@ Runtime: opus (claude-opus-5-5), interactive `/planning:session`; the profile as
   - `git status --porcelain --ignored` in the fixture warns about the unreadable `vault/` and doesn't list it; use
     `git check-ignore`.
   - `cleanup()` restores the vault's permissions before it removes a build. By hand, run `chmod -R u+rwx` first.
+
+### Session 2 — The register (2026-11-29)
+
+Runtime: opus/medium (autopilot attempt 1)
+
+- **Landed:** `decisions.mjs` and its 26 tests. It parses the three shapes and every D12 quirk, matching both fixtures' truth
+  row by row. It indexes legacy rows by roadmap (D9), and lists files with `git ls-files --cached --others --exclude-standard`,
+  skipping `autopilot/` (R6). It has `--check` (stale or missing; a sequence gap or duplicate; a legacy duplicate within a
+  roadmap; a bad link kind, a link with no `to`, or one naming no row), `--next`, `--json`, `--out`, and a `--help` that defines
+  the register and the links file (D11).
+- **Small choices,** recorded here (standing rule 1):
+  - When the links file has no `sequence`, the start is worked out: repeats across roadmaps mean every row is legacy, starting
+    at highest + 1; otherwise every row is sequence, from 1.
+  - Links name rows as the register does (`D28`, `<slug>/D4`), and padded numbers normalise.
+  - Bold bullets count under `## 3.`, or under a `##` heading naming decisions.
+  - `replaces` marks only its target; `amends` marks both sides; `adds to` marks only its source.
+  - R numbers are not padded.
+  - `--json` always exits 0.
+- **Deviations:** none from PLAN.md.
+- **For later sessions:** the script writes no links file. The first `/tidy-up` (S5) records `sequence` there, since this repo's
+  rows are all legacy now (D9: D28 and R36).
