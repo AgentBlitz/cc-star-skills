@@ -423,6 +423,7 @@ Headless, it does steps 0–1, writes nothing, and stops (D7).
 | R5 | **The aim for a rules file.** KICKOFF's "about 300 lines" sits above its own due line (80% of 320 is 256). A tidy aims at 200 lines or fewer for the root and 256 or fewer for each rules file, splitting an area that won't fit, so a fresh tidy measures lean. |
 | R6 | **How the register lists files.** The reference's script walked `.planning/`. Under D5, `decisions.mjs` lists it with `git ls-files --cached --others --exclude-standard -- .planning`, so a plan that is not yet committed counts; without git, it reads only the paths it is given. |
 | R7 | **The reading figure.** The reference's "words read before a session starts" left out the decision sections those sessions were sent to. `measure.mjs` counts every part a prompt cites, so it reads higher than the reference's figure on the same prompt; the replay (S8) compares like with like. |
+| R8 | **The drop list's form.** The reference's entries (`- Line N (<key>): "<old>" → "<new>" (dropped). *<reason>.*`) record a rewording. D8 cuts and never types, so `move.mjs` writes each entry as `## Line <n>: <reason>`, a blank line, then the text exactly as it was. That is also where `nothing-lost.mjs` finds the dropped names. `move.mjs --help` defines the form (D11), and `/tidy-up`'s text points at it. (Session 4) |
 
 ## 4. How the sessions work
 
@@ -778,7 +779,7 @@ all eight skills (D1, D7, D17–D19, D23, D24).
      - the four places, and how to choose between them;
      - stale-looking clauses: keep one that is the only statement of a rule;
      - splitting at the sentence, "From the other areas", and "Root takes";
-     - the drop list's form (`- Line N (<key>): "<old>" → "<new>" (dropped). *<reason>.*`) and its groups.
+     - the drop list's form, as `move.mjs --help` defines it (R8), and its groups.
 
      It points at `move.mjs --help` for the map's format.
    - `quiz.md`: D19, with how to pick the questions and how to score them.

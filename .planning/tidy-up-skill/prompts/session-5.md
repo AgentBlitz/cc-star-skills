@@ -11,13 +11,13 @@ Paste everything below into a fresh Claude Code session in the `cc-star-skills` 
 
 > Prefer **`/planning:session .planning/tidy-up-skill`**. It reads this file and handles the context, gate, tracker, commit and hand-off steps. Everything below is what it (or you) must do.
 
-**Decisions this session applies:** D1, D6, D7, D10, D13, D17, D18, D19, D23, D24.
+**Decisions this session applies:** D1, D6, D7, D10, D13, D17, D18, D19, D23, D24, R8.
 **Standing rules:** PLAN §4 › Standing rules. Read them first; this prompt does not repeat them.
 
 ## Read first
 1. `.planning/tidy-up-skill/PLAN.md`:
    - §4;
-   - §3: D1, D6, D7, D10, D13, D17, D18, D19, D23 and D24;
+   - §3: D1, D6, D7, D10, D13, D17, D18, D19, D23, D24 and R8;
    - §1.2, all of it (the skill carries it);
    - §2.1 and §2.4;
    - §5 Session 5.
@@ -72,7 +72,7 @@ skills.
      - the four places, and how to choose between them;
      - stale-looking clauses: keep one that is the only statement of a rule;
      - splitting at the sentence, "From the other areas", and "Root takes";
-     - the drop list's form (`- Line N (<key>): "<old>" → "<new>" (dropped). *<reason>.*`) and its groups.
+     - the drop list's form, as `move.mjs --help` defines it (R8), and its groups.
 
      It points at `move.mjs --help` for the map's format.
    - `quiz.md`: D19, with how to pick the questions and how to score them.

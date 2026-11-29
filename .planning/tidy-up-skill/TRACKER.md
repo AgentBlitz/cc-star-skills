@@ -147,4 +147,6 @@ Runtime: opus/high (autopilot attempt 1)
     fixed into the archive passes.
   - **`check-rules.mjs` keeps its own `readBudgets`,** with `measure.mjs`'s rules, and a test proves the two agree. S3's
     note asked it to import the shared reader, but D10 copies it into projects, where it must stand alone.
-- **Deviations:** none from PLAN.md. The S3 note above yields to D10.
+- **Deviations:**
+  - The S3 note above yields to D10.
+  - The reference's drop-list form, which PLAN §5 S5 quoted, records rewordings, and D8 rules those out. Added R8: `move.mjs --help` defines the drop list's form. Pointed §5 S5 and `prompts/session-5.md` at it, in a follow-up commit.
