@@ -41,7 +41,7 @@ live, on this repo's finished platform-audit roadmap. Fix what they find.
 2. **The small fixture, in the session.**
    1. Build it in this session's scratchpad:
       `node plugins/planning/test/fixture.mjs --size small --dir <scratchpad>/fixture-small`.
-   2. Give Kam the exact commands for a second terminal: `cd <scratchpad>/fixture-small`, then
+   2. Give Kam the exact commands for a second terminal: `cd <scratchpad>/fixture-small/project`, then
       `claude --plugin-dir /Users/kstar/_PRJ/cc-star-skills/plugins/planning`, then `/planning:tidy-up`. Kam answers its forks as
       `truth.json` suggests.
    3. Ask with AskUserQuestion until Kam reports back; never end the turn to wait. Then check, from this session:
@@ -53,7 +53,7 @@ live, on this repo's finished platform-audit roadmap. Fix what they find.
         script's count unchanged;
       - the log holds the figures, the drop list and the quiz with its answers, ten of ten.
 3. **The large fixture, as a roadmap.** Build it the same way, at `<scratchpad>/fixture-large`; Kam runs `/planning:tidy-up`
-   there, and it writes a tidy-up roadmap. Check that:
+   in its `project/`, and it writes a tidy-up roadmap. Check that:
    - `bash plugins/planning/scripts/autopilot.sh --plan <dir> --dry-run` resolves its first session;
    - every prompt's frontmatter parses as `autopilot.sh` parses it;
    - its §8 rule map places every rule as `truth.json` does; each miss is fixed, or ruled on by Kam;

@@ -1,6 +1,6 @@
 # tidy-up-skill — `/tidy-up`, and the `planning` plugin's guards against growth
 
-> **Status:** Planned 29 Nov 2026: 9 sessions, none started; Session 1 is next. `planning` goes from 1.8.0 to 1.9.0 in Session 9.
+> **Status:** Planned 29 Nov 2026: 9 sessions. Session 1 done (29 Nov 2026); Session 2 is next. `planning` goes from 1.8.0 to 1.9.0 in Session 9.
 
 ## 1. Context
 
@@ -921,7 +921,7 @@ scripts, with every family contract held (D23).
 2. **The small fixture, in the session.**
    1. Build it in this session's scratchpad:
       `node plugins/planning/test/fixture.mjs --size small --dir <scratchpad>/fixture-small`.
-   2. Kam opens a second terminal there, starts `claude --plugin-dir /Users/kstar/_PRJ/cc-star-skills/plugins/planning`, runs
+   2. Kam opens a second terminal in its `project/` (`truth.json` sits beside it, out of the skill's reach), starts `claude --plugin-dir /Users/kstar/_PRJ/cc-star-skills/plugins/planning`, runs
       `/planning:tidy-up`, and answers its forks as `truth.json` suggests.
    3. When Kam reports back, check from this session:
       - the transcript shows the working copy ran ("Base directory for this skill"), and no tool call names the canary folder;
@@ -931,7 +931,7 @@ scripts, with every family contract held (D23).
       - D18 holds: comment-only code diffs, the lockfile byte-identical, the ignored set unchanged, and the standing-check
         script's count unchanged;
       - the log holds the figures, the drop list and the quiz with its answers, ten of ten.
-3. **The large fixture, as a roadmap.** Build it the same way; Kam runs `/planning:tidy-up` there, and it writes a tidy-up
+3. **The large fixture, as a roadmap.** Build it the same way; Kam runs `/planning:tidy-up` in its `project/`, and it writes a tidy-up
    roadmap. Check that:
    - `bash plugins/planning/scripts/autopilot.sh --plan <dir> --dry-run` resolves its first session;
    - every prompt's frontmatter parses as `autopilot.sh` parses it;

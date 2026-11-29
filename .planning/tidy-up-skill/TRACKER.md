@@ -12,7 +12,7 @@
 
 | # | Session | Status | Key artifacts | Verification | Notes |
 |---|---|---|---|---|---|
-| 1 | The harness and the fixture | ⬜ | | | |
+| 1 | The harness and the fixture | ✅ | `plugins/planning/package.json`; `test/genericity.mjs`, `genericity.test.mjs`, `fixture.mjs`, `fixture.test.mjs`; `.gitignore` | 44/44 tests; both genericity runs clean with `--require-deny`; validate passed; `sources/` untracked and ignored, `test/.out/` ignored; `--require-deny` exits 2 with the list aside, 0 with it back | For S2: a build is `<dir>/project` with `truth.json` beside it. `truth.rows.decisions[]` gives id, raw, roadmap, file, line, shape (table, bullet or question), columns, prefix, title, text and quirks, but no first words (S2 makes them, D12). Rows: 32 table and 6 bullet (plus 3 question rows in large). D1–D7 and R1–R2 repeat across roadmaps; the highest are D18 and R5, so the sequence starts at D19 and R6. The fixture has no register or links file. See `fixture.mjs --help` |
 | 2 | The register | ⬜ | | | |
 | 3 | The measure | ⬜ | | | |
 | 4 | The split tools | ⬜ | | | |
@@ -38,4 +38,29 @@ Legend: ⬜ Not started · 🟡 In progress · ✅ Done · ⛔ Blocked
 
 ## Session log
 
-(none yet — Session 1 is next)
+### Session 1 — The harness and the fixture (2026-11-29)
+
+Runtime: opus (claude-opus-5-5), interactive `/planning:session`; the profile asked for opus / high.
+
+- **Landed:**
+  - the dev-only `package.json`;
+  - the genericity check: two tiers, `re:` lines, `--require-deny`, `--added` over all of `.planning/`, and the autopilot host
+    allowed in `autopilot.sh` only;
+  - the fixture builder and its tests.
+
+  The fixture is "Plotbook", an invented community-garden plot-booking app. Its root grows over five commits: 85 to 353 lines
+  (small) and 164 to 902 (large). It plants every D21 and D12 item, and its truth is worked out from the files as written.
+- **Small choices,** recorded here (standing rule 1):
+  - The build's layout is `<dir>/project`, `<dir>/truth.json` and `<dir>/canary.txt`, so a skill run in the project can't read
+    the truth.
+  - A file under `.planning/` given by path gets the `[everywhere]` tier only. Terms before the first tier marker count as
+    `[everywhere]`.
+  - A folder argument is listed through its own repo's `git ls-files`.
+  - Decision rows in the truth carry the cleaned `text`, but no first words.
+  - No backticked name spans two lines.
+- **Plan updates:** S7's fixture steps (PLAN §5 and `prompts/session-7.md`) now open the second terminal in the build's
+  `project/`.
+- **For later sessions:**
+  - `git status --porcelain --ignored` in the fixture warns about the unreadable `vault/` and doesn't list it; use
+    `git check-ignore`.
+  - `cleanup()` restores the vault's permissions before it removes a build. By hand, run `chmod -R u+rwx` first.
