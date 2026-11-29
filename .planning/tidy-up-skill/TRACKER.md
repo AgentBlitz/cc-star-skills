@@ -14,7 +14,7 @@
 |---|---|---|---|---|---|
 | 1 | The harness and the fixture | ✅ | `plugins/planning/package.json`; `test/genericity.mjs`, `genericity.test.mjs`, `fixture.mjs`, `fixture.test.mjs`; `.gitignore` | 44/44 tests; both genericity runs clean with `--require-deny`; validate passed; `sources/` untracked and ignored, `test/.out/` ignored; `--require-deny` exits 2 with the list aside, 0 with it back | For S2: a build is `<dir>/project` with `truth.json` beside it. `truth.rows.decisions[]` gives id, raw, roadmap, file, line, shape (table, bullet or question), columns, prefix, title, text and quirks, but no first words (S2 makes them, D12). Rows: 32 table and 6 bullet (plus 3 question rows in large). D1–D7 and R1–R2 repeat across roadmaps; the highest are D18 and R5, so the sequence starts at D19 and R6. The fixture has no register or links file. See `fixture.mjs --help` |
 | 2 | The register | ✅ | `plugins/planning/scripts/decisions.mjs`; `test/decisions.test.mjs` | 70/70 tests (26 new); both genericity runs clean with `--require-deny`; validate passed; every planted `--check` failure caught and its restore passes; on this repo `--out <tmp>` then `--check --out <tmp>` pass, 133 legacy rows from 4 plans, `--next` gives D28 R36 | For S3: `decisions.mjs --json` (always exit 0) gives `register {path, exists, current, firstDifference}`, `problems[]`, `counts {D, R, Q, legacy}`, `sequenceStart`, `inferred`, `highest`, `next`, `qRanges[]`, `rows[]` (id, letter, number, raw, roadmap, file, line, shape, columns, prefix, title, text, firstWords, quirks, legacy, status) and `questions[]`. `--check` exits 1 with one finding a line. It also exports `firstWords`, `parseFile`, `analyse` and `render` |
-| 3 | The measure | ⬜ | | | |
+| 3 | The measure | ✅ | `plugins/planning/scripts/measure.mjs`; `test/measure.test.mjs` | 105/105 tests (35 new); both genericity runs clean with `--require-deny`; validate passed; `measure.mjs --brief` on this repo prints one line naming platform-audit, with no `?` | For S4: `measure.mjs` exports the shared tokenizer (D20): `words(text)` (runs of non-space characters, as `wc -w` counts), `names(text)` (backticked names per line, `/`([^`\n]+)`/g`, unique, first-seen order) and `tokenize(text)` → `{ words, names }`. It also exports `stats`, `frontmatter`, `readBudgets`, `DEFAULT_BUDGETS`, `BUDGETS_FILE`, `STORY_PATTERNS`, `readTracker`, `measure`, `brief`. `.claude/budgets.json` is `{ root: { lines, bytes }, rules: { lines }, dueAt }`, any part optional |
 | 4 | The split tools | ⬜ | | | |
 | 5 | `/tidy-up` itself | ⬜ | | | |
 | 6 | The hooks | ⬜ | | | |
@@ -31,6 +31,8 @@ Legend: ⬜ Not started · 🟡 In progress · ✅ Done · ⛔ Blocked
 - [ ] **The billed evals:** none until Kam says so, in Session 9 (D27).
 - [ ] **The push:** Kam pushes `main` and the tag `planning--v1.9.0` to `origin` and `GITLAB` after Session 9.
 - [ ] **Outside this roadmap:** user-guides' deny list was lost when that roadmap was archived, so `node plugins/user-guides/test/genericity.mjs` skips its deny-list rule. This is noted for Kam; it is not this roadmap's job.
+
+- [ ] **For S7:** `measure.mjs` finds 5 live paths into archived roadmaps on this repo (`.gitignore:16`, `.planning/platform-audit/PLAN.md:54`, `.planning/tidy-up-skill/PLAN.md:209`, `plugins/showcase/toolkit/spikes/README.md:3`, `plugins/user-guides/test/genericity.mjs:5`), so the verdict stays due after platform-audit is archived. Some are deliberate (D16); S7 decides which to fix and which to leave.
 
 ## Review notes
 
@@ -85,3 +87,31 @@ Runtime: opus/medium (autopilot attempt 1)
 - **Deviations:** none from PLAN.md.
 - **For later sessions:** the script writes no links file. The first `/tidy-up` (S5) records `sequence` there, since this repo's
   rows are all legacy now (D9: D28 and R36).
+
+### Session 3 — The measure (2026-11-29)
+
+Runtime: opus/medium (autopilot attempt 1)
+
+- **Landed:** `measure.mjs` and its 35 tests. It reports what loads at start (root, `.claude/CLAUDE.md`, `CLAUDE.local.md`,
+  folders above, rules files without `paths:` or with bad frontmatter, `@` imports up to 4 hops), the user's own files read only
+  (`~/.claude/CLAUDE.md`, `~/.claude/rules/`, `MEMORY.md` cut at 200 lines or 25 KB), what loads on demand, the words each live
+  prompt makes a session read (R7, method in `--help`), finished roadmaps not archived (counted as `autopilot.sh` counts), the
+  decision rows and register state (through `decisions.mjs --check --json`), story lines (`STORY_PATTERNS`, one place), live paths
+  into archived roadmaps, and the verdict (D6). `--json`, `--brief` (D15) and `--help`. On this repo: `context: due — no root
+  CLAUDE.md · no rules files · 1 finished roadmap waiting (platform-audit) · 5 live paths into archived roadmaps · no register`.
+- **Small choices,** recorded here (standing rule 1):
+  - `.claude/budgets.json` is `{ "root": { "lines", "bytes" }, "rules": { "lines" }, "dueAt" }`, any part optional; an unknown key,
+    a non-positive number, `dueAt` outside (0, 1), bad JSON, or a file git doesn't list means the defaults with a note. S5's
+    `check-rules.mjs` should import `readBudgets` rather than re-parse it.
+  - Exit codes: 0 lean, 1 due or needed (default and `--brief`), 2 usage; `--json` always exits 0.
+  - A missing register is "none", not stale, so it is not a due reason; only an existing register that differs is stale.
+  - An ignored `CLAUDE.local.md` (the usual case) is named, not read (D5 wins over "what loads at start").
+  - A cited file already loaded at start is counted once, in the start-up load; the user's own files are reported apart and not
+    added to the reading figure. Cited parts are line sets per file, so overlaps count once. A `§N "Title"` that names no heading
+    (as `§1.2: "Claude Code"`, a bold paragraph) counts the whole of §N.
+  - A live path is `.planning/<slug>/` in a listed file outside `.planning/archive/`, where `<slug>` is archived and has no live
+    folder. This repo has 5 (into user-guides and showcase-plugin), so it would stay due even after platform-audit is archived.
+  - The rules budget applies to every project rules file, on-demand ones included. An unquoted plain value starting `*`, `&`,
+    `!`, `%`, `@` or a backtick (e.g. `paths: **/*.ts`) counts as frontmatter that does not parse.
+  - The this-repo test skips once platform-audit is archived (S7), rather than failing.
+- **Deviations:** none from PLAN.md.
