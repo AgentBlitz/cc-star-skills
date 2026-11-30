@@ -91,7 +91,11 @@ test('<path>… and --paths check the files given, both rules', () => {
 
 test('--added checks new unignored files under .planning/platform-audit/', () => {
   const { dir, file } = tempDeny();
-  const probe = path.join(g.REPO_DIR, g.PLANNING_DIR, `.genericity-test-${process.pid}.md`);
+  const planningDir = path.join(g.REPO_DIR, g.PLANNING_DIR);
+  const probe = path.join(planningDir, `.genericity-test-${process.pid}.md`);
+  // The roadmap is archived, so its folder is normally absent: make it for the test only.
+  const madeDir = !fs.existsSync(planningDir);
+  if (madeDir) fs.mkdirSync(planningDir, { recursive: true });
   try {
     fs.writeFileSync(probe, 'fine\nnamed zorblax here\n');
     const lines = g.addedPlanningLines();
@@ -101,6 +105,7 @@ test('--added checks new unignored files under .planning/platform-audit/', () =>
     assert.match(r.stdout, new RegExp(`${path.basename(probe).replace(/\./g, '\\.')}:2: a deny-list term`));
   } finally {
     fs.rmSync(probe, { force: true });
+    if (madeDir) fs.rmdirSync(planningDir);
     fs.rmSync(dir, { recursive: true });
   }
 });

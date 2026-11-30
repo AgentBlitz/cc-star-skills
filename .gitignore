@@ -18,7 +18,7 @@ plugins/user-guides/test/.out/
 plugins/user-guides/evals/results/
 
 # audit plugin: sources, test output, eval results, work folders
-.planning/platform-audit/sources/
+.planning/archive/platform-audit/sources/
 plugins/audit/test/.out/
 plugins/audit/evals/results/
 **/.platform-audit/

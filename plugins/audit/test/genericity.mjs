@@ -3,7 +3,7 @@
 // .planning/ included, and must name neither the platform the sources describe nor any other:
 //   - the host rule (always runs): no host but localhost, 127.0.0.1, 0.0.0.0 and example.* (plus
 //     the documented exceptions in ALLOWED_HOSTS);
-//   - the deny-list rule: no term from .planning/platform-audit/sources/deny.txt, a git-ignored
+//   - the deny-list rule: no term from .planning/archive/platform-audit/sources/deny.txt, a git-ignored
 //     file, so this repo never holds the strings it forbids. When it is absent, that rule is
 //     skipped and the report says so.
 //
@@ -27,7 +27,7 @@ import { fileURLToPath } from 'node:url';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 export const PLUGIN_DIR = path.resolve(HERE, '..');
 export const REPO_DIR = path.resolve(PLUGIN_DIR, '..', '..');
-export const DENY_FILE = path.join(REPO_DIR, '.planning', 'platform-audit', 'sources', 'deny.txt');
+export const DENY_FILE = path.join(REPO_DIR, '.planning', 'archive', 'platform-audit', 'sources', 'deny.txt');
 export const PLANNING_DIR = path.join('.planning', 'platform-audit');
 
 /** Hosts allowed besides localhost, 127.0.0.1 and example.*, each with its reason. */
