@@ -61,8 +61,8 @@ The reasons are in `reference/method.md` › Ground rules. They hold whatever th
 **0. Guards** (`reference/method.md` › Guards). Stop with a clear message when one trips; nothing has been written yet.
 - The tree is not clean (`git status --porcelain` prints anything): the gate compares before and after.
 - A merge or rebase is in progress (`.git/MERGE_HEAD`, `.git/rebase-merge/`, `.git/rebase-apply/`).
-- Autopilot may be live, by the same test as `/archive-roadmap`'s guard: a `.planning/*/autopilot/autopilot.log` modified in
-  the last 10 minutes, or `pgrep -f autopilot.sh` matches.
+- Autopilot may be live in this project: a `.planning/*/autopilot/autopilot.log` modified in the last 10 minutes, or the
+  process check in `reference/method.md` › Guards prints a line (another project's autopilot doesn't count).
 - A live roadmap has a 🟡 row (`grep -El '^\|.*🟡' .planning/*/TRACKER.md`, table rows only, as autopilot counts them): a
   session is part-way through; finish it first.
 

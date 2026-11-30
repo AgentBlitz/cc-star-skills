@@ -28,7 +28,23 @@ Each guard protects the before-and-after comparison, or a session that is runnin
 - **A clean tree.** The gate diffs against the commit the tidy started from. Uncommitted work would be mixed into the tidy's
   diff, or swept into its commit.
 - **No merge or rebase.** A pathspec commit is refused mid-merge, after the files have moved.
-- **No autopilot.** A live loop edits trackers and commits on its own; a tidy under it races it.
+- **No autopilot** in this project. A live loop edits trackers and commits on its own; a tidy under it races it. An autopilot
+  always runs from its project's folder, so a process whose working folder is outside this project belongs to another one,
+  and doesn't count. One whose folder can't be read counts. Run the check from the project; each line it prints is a match:
+
+  ```bash
+  lower() { tr '[:upper:]' '[:lower:]'; }
+  root=$(git rev-parse --show-toplevel | lower)
+  for pid in $(pgrep -f '[a]utopilot.sh'); do
+    dir=$(lsof -a -p "$pid" -d cwd -Fn 2>/dev/null | sed -n 's/^n//p' | head -1)
+    [ -n "$dir" ] || dir=$(readlink "/proc/$pid/cwd" 2>/dev/null)
+    case $(printf '%s' "$dir" | lower) in
+      ''|*'\'*|*'(deleted)'|"$root"|"$root"/*) echo "autopilot: process $pid in ${dir:-an unreadable folder}" ;;
+    esac
+  done
+  ```
+
+  `/archive-roadmap` keeps its own, wider test: it warns on any match, and asks.
 - **No 🟡 row.** A session part-way through owns files the tidy would move. Let it finish, or mark it as it stands.
 
 ## Measure

@@ -1,6 +1,6 @@
 # tidy-up-skill — `/tidy-up`, and the `planning` plugin's guards against growth
 
-> **Status:** Planned 29 Nov 2026: 9 sessions. Sessions 1–6 done (29 Nov 2026); Session 7 is next. `planning` goes from 1.8.0 to 1.9.0 in Session 9.
+> **Status:** Planned 29 Nov 2026: 9 sessions. Sessions 1–7 done (30 Nov 2026); Session 8 is stopped (`TRACKER.md`). `planning` goes from 1.8.0 to 1.9.0 in Session 9.
 
 ## 1. Context
 
@@ -415,6 +415,7 @@ Headless, it does steps 0–1, writes nothing, and stops (D7).
 | D28 | **Session 7 runs now, by hand.** Kam answered S7's `Needs decision:` by running it interactively, with a second terminal for the fixture runs (D26). (Kam, 30 Nov 2026) |
 | D29 | **The rule map's two misses on the large fixture.** An area's name is the project's choice: `tests` for `truth.json`'s `testing` is no miss. Every rule about a retired component drops, the data it left included, so "Legacy rows" drops with the importer; `rule-map.md` says so. (Kam, 30 Nov 2026) |
 | D30 | **audit's `--added` test after the archive.** The scope at `genericity.mjs:31` and its comments stay (D16). The test makes `.planning/platform-audit/` for its probe when it is missing and removes it when it made it, so `plugins/audit` stays green with the roadmap archived. (Kam, 30 Nov 2026) |
+| D31 | **`/tidy-up`'s autopilot guard counts only this project.** A process matching `autopilot.sh` trips it when its working folder is inside the project, or can't be read; another project's autopilot doesn't count. `method.md` › Guards holds the check. `/archive-roadmap`'s guard stays word for word (D16). (Kam, 30 Nov 2026, Session 8) |
 
 ### Reconciliations
 
@@ -1078,6 +1079,7 @@ released and tagged.
   - `split-tools.test.mjs` (S4);
   - `skill-lint.test.mjs` and `contract.test.mjs` (S5);
   - `hooks.test.mjs` and `frozen/*.txt` (S6);
+  - `tidy-guard.test.mjs` (S8);
   - `evals-lint.test.mjs` (S9).
 - In `plugins/planning/scripts/`: `decisions.mjs` (S2), `measure.mjs` (S3) and `check-paths.mjs` (S4).
 - In `plugins/planning/skills/tidy-up/`:
