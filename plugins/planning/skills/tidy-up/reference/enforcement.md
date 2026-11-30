@@ -9,6 +9,9 @@ A prose rule is a candidate when it forbids a tool call on a fixed path or a fix
 - reading or editing a folder or a file (`Read(…)`, `Edit(…)`);
 - a command (`Bash(…)`), such as a push.
 
+A rule that warns that an ignore pattern matches too widely ("never name a folder `x`: the ignore rule hides it") is a
+candidate for **Narrowing an ignore rule**, below; offer that beside the deny rules, since it lets the warning go.
+
 Propose each candidate in step 3, with the rule it enforces. A rule about judgment ("ask before …") is not a candidate.
 
 ## Writing them
@@ -19,6 +22,8 @@ as it was (the allow list, the model settings): the behaviour comparison checks 
   path, and `**/x` written out for any depth. Never a bare `x`: the docs make it relative to the current folder, and
   experience has made it match at any depth. An anchored rule means the same in both readings.
 - A folder needs two rules: `Read(/x)` and `Read(/x/**)`.
+- A command needs three: bare (`Bash(git push)`), with arguments (`Bash(git push *)`), and with options before the
+  subcommand (`Bash(git * push *)`, which also catches `git -C <folder> push origin`; its cost is below).
 - Bash rules are best effort (`/usr/bin/git`, `sh -c` and scripts get past them), so **the prose rule stays** beside the
   deny rule. Say in the prose that a deny rule enforces it.
 - Deny rules bind at once, in the same session, as soon as the file is written. Plan the rest of the tidy around them.

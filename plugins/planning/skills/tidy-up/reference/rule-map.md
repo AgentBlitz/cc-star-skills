@@ -51,9 +51,17 @@ that binds today. Before dropping one:
   goes to the root.
 - **"Root takes"** (`root takes "<first words>"`) moves a rule's cross-area principle up to the root, and leaves the area's
   detail where it is.
+- **Sweep once the areas are drawn.** For each rule that goes to an area, ask of each sentence: would a session in another
+  area get something wrong without it? Yes, and it is a principle: root takes it. Yes, and it is that area's detail: split
+  it there. Parts for the other areas are easy to miss: look beyond the test ones. A rule about every change of one kind
+  (a migration, a route, an audit row, a log line) often holds in every session, whatever folder its file is in.
+- **A hard-wrapped root is no reason to move rules whole:** `move.mjs` reads a sentence across its wrapped lines
+  (`--help` › THE RULE MAP). Never unwrap or rewrap the root by another script.
 - **Stories** (`cut "<first words>"`): "from session N …", "since the X roadmap …". Cut the sentence; the rule keeps its
-  meaning without it. When the story held the rule's only decision number (D, R or Q), restore the number to the rule as a
-  targeted edit, and record it.
+  meaning without it. A story inside a title or a pair of brackets is `cut exactly "<text>"`, which leaves a decision number
+  beside it where it was. Every story or stale clause found gets an Also item, or a line in the plan saying why it stays;
+  a finding that is only listed is a finding lost. When the story held the rule's only decision number (D, R or Q), restore
+  the number to the rule as a targeted edit, and record it.
 - An area may hold nothing but labelled parts of other areas' rules. That's fine.
 
 ## The drop list

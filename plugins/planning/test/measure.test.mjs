@@ -359,6 +359,17 @@ test('frontmatter: lists, strings, and what does not parse', () => {
   }
 });
 
+test('a phrase before a path names that path\'s parts (tidy-up-skill Session 8)', () => {
+  const listed = () => true;
+  const [a, b, c] = parseCitation('`a/PLAN.md`, in full, then section 2 of `b/PLAN.md` (D68 to D77), and sections 1, 3 and 4 of `c/PLAN.md`, which still bind.', listed);
+  assert.deepEqual(a.parts, []);
+  assert.deepEqual(b.parts, [{ kind: 'section', section: '2' }]);
+  assert.deepEqual(c.parts, ['1', '3', '4'].map((section) => ({ kind: 'section', section })));
+  const [d] = parseCitation("Session 13's entry in `t/TRACKER.md`.", listed);
+  assert.deepEqual(d.parts, [{ kind: 'entry', session: 13 }]);
+  const [e, f] = parseCitation('`a/PLAN.md` §4, and §2 of `b/PLAN.md`.', listed);
+  assert.deepEqual([e.parts, f.parts], [[{ kind: 'section', section: '4' }], [{ kind: 'section', section: '2' }]]);
+});
 test('citations: ranges of rows, sections with sessions, and line suffixes', () => {
   const listed = (p) => (['a/PLAN.md', 'src/x.js'].includes(p) ? true : null);
   const [c] = parseCitation('`a/PLAN.md` §3: D03 to D05.', listed);

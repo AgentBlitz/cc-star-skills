@@ -7,9 +7,9 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawnSync, execFileSync } from 'node:child_process';
 import { build } from './fixture.mjs';
-import { parseUnits, parseMap, plan, sentenceEnd, HELP as MOVE_HELP } from '../skills/tidy-up/scripts/move.mjs';
+import { parseUnits, parseMap, plan, render, sentenceEnd, unwrap, HELP as MOVE_HELP } from '../skills/tidy-up/scripts/move.mjs';
 import { parseFrontmatter, expandBraces, ownMatch, matchesAny, otherParts, readBudgets as readRulesBudgets, HELP as RULES_HELP } from '../skills/tidy-up/scripts/check-rules.mjs';
-import { parseAlso, anchors } from '../skills/tidy-up/scripts/nothing-lost.mjs';
+import { parseAlso, anchors, nothingLost } from '../skills/tidy-up/scripts/nothing-lost.mjs';
 import { asPath, pathsIn, parseExcept } from '../scripts/check-paths.mjs';
 import { names as tokenNames, readBudgets as readMeasureBudgets } from '../scripts/measure.mjs';
 
@@ -440,6 +440,99 @@ test('a cut in the middle of a line keeps the sentences either side, and goes to
   assert.deepEqual(p.problems, []);
   assert.equal(p.pieces.find((x) => x.kind === 'rule' && x.file === 'api').text, '- **Rule.** Keep this. Keep that too.');
   assert.equal(p.pieces.find((x) => x.kind === 'drop').text, 'From session 2 of x, it changed.');
+});
+
+// A hard-wrapped root, as most are (tidy-up-skill Session 8): sentences, names and first words cross line breaks.
+const WRAPPED = [
+  '## Rules',
+  '',
+  '- Slots (from session 4): a slot is stored in',
+  '  UTC. Every price is whole pence, in',
+  '  `src/money/`, and a screen formats it, never',
+  '  the store. A garden test starts with three free',
+  '  plots, and one that books puts them back.',
+  '- **Retries** (from the pay session 2; D7, Q3). A job',
+  '  retries three times.',
+  '',
+  '```',
+  'npm run check',
+  '```',
+  '',
+].join('\n');
+const WRAPPED_MAP = [
+  '| Lines | First words | To | Also |', '|---|---|---|---|',
+  '| 3-7 | Slots (from session 4): a slot is stored in UTC. | api | cut exactly " (from session 4)"; root takes "Every price is whole pence, in `src/money/`"; split at "A garden test starts with three" → e2e |',
+  '| 8-9 | **Retries** (from the pay | api | cut exactly "from the pay session 2; " |',
+  '| 11-13 | npm run check | root#checks | |', '',
+].join('\n');
+const WRAPPED_SK = {
+  root: '# R\n\n<!-- move: rules checks -->\n\n<!-- move: other -->\n',
+  api: '# A\n\n<!-- move: rules -->\n\n<!-- move: other -->\n',
+  e2e: '# E\n\n<!-- move: other -->\n',
+};
+const wrappedRun = (mapText = WRAPPED_MAP) => {
+  const map = parseMap(mapText);
+  assert.deepEqual(map.problems, []);
+  const p = plan(WRAPPED, map);
+  return { map, p, r: render(p, WRAPPED_SK) };
+};
+
+test('a hard-wrapped rule: a split, a root takes and first words cross the wrap, and the rest keeps its line breaks', () => {
+  const { p, r } = wrappedRun();
+  assert.deepEqual(p.problems, []);
+  assert.deepEqual(r.problems, []);
+  assert.match(r.files.root, /^- \*\*Slots: a slot…\*\* \(from api\): Every price is whole pence, in `src\/money\/`, and a screen formats it, never the store\.$/m);
+  assert.match(r.files.e2e, /^- \*\*Slots: a slot…\*\* \(from api\): A garden test starts with three free plots, and one that books puts them back\.$/m);
+  assert.match(r.files.api, /^- Slots: a slot is stored in\n {2}UTC\.$/m);
+  assert.match(r.files.api, /^- \*\*Retries\*\* \(D7, Q3\)\. A job\n {2}retries three times\.$/m);
+  assert.match(r.files.root, /^```\nnpm run check\n```$/m);
+  assert.deepEqual([p.counts.cuts, p.counts.splits, p.counts.rootTakes], [2, 1, 1]);
+  assert.match(r.files.drop, /^\(from session 4\)$/m);
+  assert.match(r.files.drop, /^from the pay session 2;$/m);
+});
+
+test('nothing-lost reads a wrapped split the same way, and catches a lost cut and a lost rule', () => {
+  const { map, r } = wrappedRun();
+  const check = (files) => nothingLost({ old: WRAPPED, map, drop: { file: 'drop', text: files.drop }, newFiles: ['root', 'api', 'e2e'].map((k) => ({ file: k, text: files[k] })) });
+  const clean = check(r.files);
+  assert.deepEqual(clean.findings, []);
+  assert.equal(clean.names.missing, 0);
+  const lostCut = check({ ...r.files, drop: r.files.drop.replace('(from session 4)', '') });
+  assert.deepEqual(lostCut.findings, ['"cut exactly" 1 time, but on the drop list 0: "(from session 4)"']);
+  const lostName = check({ ...r.files, root: r.files.root.replace('`src/money/`', 'the folder') });
+  assert.ok(lostName.findings.some((f) => f.includes('the name `src/money/`')), lostName.findings.join('\n'));
+  const lostRule = check({ ...r.files, api: r.files.api.replace('Slots: a slot', 'Slot') });
+  assert.ok(lostRule.findings.some((f) => f.includes('the rule of row 1')), lostRule.findings.join('\n'));
+});
+
+test('a cut at the start, middle and end of a wrapped paragraph leaves whole sentences', () => {
+  const old = '- First one here\n  goes on. From session 3 it\n  moved. The middle\n  stays. Last goes\n  now.\n';
+  const cut = (at) => {
+    const p = plan(old, parseMap(`| Lines | First words | To | Also |\n|---|---|---|---|\n| 1 | First one here goes | api | cut "${at}" |\n`));
+    assert.deepEqual(p.problems, []);
+    return p.pieces.find((x) => x.kind === 'rule').text.replace(/\s+/g, ' ');
+  };
+  assert.equal(cut('First one here'), '- From session 3 it moved. The middle stays. Last goes now.');
+  assert.equal(cut('From session 3 it moved'), '- First one here goes on. The middle stays. Last goes now.');
+  assert.equal(cut('Last goes'), '- First one here goes on. From session 3 it moved. The middle stays.');
+});
+
+test('a sentence does not run on into a sub-item, a table row, a fence or a hard break', () => {
+  for (const next of ['  - a sub-item', '  | a | row |', '  ```\n  code\n  ```']) {
+    const old = `- **Rule.** Keep. Takes\n  this tail\n${next}\n`;
+    const p = plan(old, parseMap('| Lines | First words | To | Also |\n|---|---|---|---|\n| 1 | **Rule.** Keep. Takes | api | root takes "Takes this" |\n'));
+    assert.deepEqual(p.problems, [], next);
+    assert.equal(p.pieces.find((x) => x.kind === 'part').text, '- **Rule** (from api): Takes this tail', next);
+  }
+  assert.equal(unwrap('- a\n  b\n  - c\n\nd\ne\n```\nf\ng\n```\n'), '- a b\n  - c\n\nd e\n```\nf\ng\n```\n');
+  assert.equal(unwrap('one  \ntwo\n'), 'one  \ntwo\n');
+});
+
+test('cut exactly: text that is not in the rule, or that takes all of it, is a finding', () => {
+  const one = (also) => plan('- Only words here.\n', parseMap(`| Lines | First words | To | Also |\n|---|---|---|---|\n| 1 | Only words here. | api | ${also} |\n`)).problems;
+  assert.deepEqual(one('cut exactly "nowhere"'), ['row 1: cut exactly "nowhere" is not in its rule']);
+  assert.deepEqual(one('cut exactly "Only words here."'), ['row 1: its cuts take the whole rule; give it To = drop']);
+  assert.match(MOVE_HELP, /cut exactly "<text>"/);
 });
 
 test('parseMap: escaped pipes, several Also items, and its problems', () => {

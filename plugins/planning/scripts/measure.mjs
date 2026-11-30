@@ -317,6 +317,19 @@ export function readFirstItems(text) {
   return items.map((parts) => ({ text: parts.join('\n') }));
 }
 
+/** The parts a phrase before a path names: "sections 1, 3 and 4 of `x`", "Session 13's entry in `x`". */
+function partsBefore(before, after) {
+  const of = before.match(/(?:\bsections?|§)\s*((?:§?\s*\d+(?:\.\d+)*(?:\s*(?:,|and|&)\s*(?:and\s+)?)?)+)\s*(?:\([^()]*\)\s*)?of\s+$/i);
+  if (of) {
+    // A list right after another path starts with that path's own parts ("`a` §4, and §2 of `b`").
+    const own = !before.slice(0, of.index).trim() && after ? of[1].slice(of[1].lastIndexOf('§')) : of[1];
+    return { parts: [...own.matchAll(/\d+(?:\.\d+)*/g)].map((m) => ({ kind: 'section', section: m[0] })) };
+  }
+  const entry = before.match(/\bSession\s+(\d+)(?:['’]s)?\s+(?:entry|log|row|summary)\s+in\s+$/i);
+  if (entry) return { parts: [{ kind: 'entry', session: Number(entry[1]) }] };
+  return null;
+}
+
 /** Parse one Read-first item into { path, range, parts[] } citations. */
 export function parseCitation(itemText, isListed) {
   const tokens = [...itemText.matchAll(/`([^`\n]+)`/g)].map((m) => m[1]);
@@ -331,9 +344,18 @@ export function parseCitation(itemText, isListed) {
     cites.push({ path: p, tok, listed, lines: m[2] ? [Number(m[2]), Number(m[3] || m[2])] : null });
   }
   if (!cites.length) return [];
-  // Parts belong to the first cited file; others are read whole.
+  // A phrase before a path names that path's parts. Parts named any other way belong to the first cited file,
+  // and the other files are read whole.
+  let from = 0;
+  for (const c of cites) {
+    const at = itemText.indexOf(`\`${c.tok}\``, from);
+    const named = partsBefore(itemText.slice(from, at).replace(/\s+/g, ' '), from > 0);
+    if (named) c.named = named.parts;
+    from = at + c.tok.length + 2;
+  }
   const first = cites[0];
-  const after = itemText.slice(itemText.indexOf(`\`${first.tok}\``) + first.tok.length + 2);
+  const after = itemText.slice(itemText.indexOf(`\`${first.tok}\``) + first.tok.length + 2)
+    .replace(/§\s*\d+(?:\.\d+)*(?:\s*(?:,|and|&)\s*(?:and\s+)?\d+(?:\.\d+)*)*\s*of\s+(?=`)/gi, '');
   const parts = [];
   if (first.lines) parts.push({ kind: 'lines', from: first.lines[0], to: first.lines[1] });
   const segs = after.split(/\n|;/).flatMap((s) => s.split(/,\s*and\s+(?=§)|\s+and\s+(?=§)|,\s*(?=§)/));
@@ -352,7 +374,10 @@ export function parseCitation(itemText, isListed) {
     else if (q) parts.push({ kind: 'titled', section: num, title: q[1] || q[2] });
     else parts.push({ kind: 'section', section: num });
   }
-  return cites.map((c, i) => ({ path: c.path, listed: c.listed, parts: i === 0 ? parts : (c.lines ? [{ kind: 'lines', from: c.lines[0], to: c.lines[1] }] : []) }));
+  return cites.map((c, i) => ({
+    path: c.path, listed: c.listed,
+    parts: [...(c.named || []), ...(i === 0 ? parts : (c.lines ? [{ kind: 'lines', from: c.lines[0], to: c.lines[1] }] : []))],
+  }));
 }
 
 /** Lines (0-based) of a file that a citation's parts select, with how each resolved. */
@@ -364,6 +389,12 @@ function selectLines(text, cite, rowsByFile) {
   if (!cite.parts.length) { addRange(set, [0, lines.length - 1]); how.push('whole'); return { lines, set, how }; }
   for (const p of cite.parts) {
     if (p.kind === 'lines') { addRange(set, [Math.max(0, p.from - 1), Math.min(lines.length - 1, p.to - 1)]); how.push(`lines ${p.from}-${p.to}`); continue; }
+    if (p.kind === 'entry') {
+      const r = findWithin(lines, headings(lines), [-1, lines.length - 1], (t) => new RegExp(`\\bSession\\s+${p.session}\\b`, 'i').test(t));
+      addRange(set, r || [0, lines.length - 1]);
+      how.push(r ? `Session ${p.session}` : `Session ${p.session} not found: whole file`);
+      continue;
+    }
     const sec = findSection(lines, p.section);
     if (!sec) { addRange(set, [0, lines.length - 1]); how.push(`§${p.section} not found: whole file`); continue; }
     if (p.kind === 'section') { addRange(set, sec.range); how.push(`§${p.section}`); continue; }

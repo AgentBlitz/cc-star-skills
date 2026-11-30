@@ -1,6 +1,6 @@
 # tidy-up-skill — `/tidy-up`, and the `planning` plugin's guards against growth
 
-> **Status:** Planned 29 Nov 2026: 9 sessions. Sessions 1–7 done (30 Nov 2026); Session 8 is stopped (`TRACKER.md`). `planning` goes from 1.8.0 to 1.9.0 in Session 9.
+> **Status:** Planned 29 Nov 2026: 9 sessions. Sessions 1–8 done (30 Nov 2026). `planning` goes from 1.8.0 to 1.9.0 in Session 9.
 
 ## 1. Context
 
@@ -416,6 +416,9 @@ Headless, it does steps 0–1, writes nothing, and stops (D7).
 | D29 | **The rule map's two misses on the large fixture.** An area's name is the project's choice: `tests` for `truth.json`'s `testing` is no miss. Every rule about a retired component drops, the data it left included, so "Legacy rows" drops with the importer; `rule-map.md` says so. (Kam, 30 Nov 2026) |
 | D30 | **audit's `--added` test after the archive.** The scope at `genericity.mjs:31` and its comments stay (D16). The test makes `.planning/platform-audit/` for its probe when it is missing and removes it when it made it, so `plugins/audit` stays green with the roadmap archived. (Kam, 30 Nov 2026) |
 | D31 | **`/tidy-up`'s autopilot guard counts only this project.** A process matching `autopilot.sh` trips it when its working folder is inside the project, or can't be read; another project's autopilot doesn't count. `method.md` › Guards holds the check. `/archive-roadmap`'s guard stays word for word (D16). (Kam, 30 Nov 2026, Session 8) |
+| D32 | **Session 8 runs now, by hand.** Kam answered S8's `Needs decision:`: the reference's autopilot has finished and the reference stays idle until Session 8 ends, so the replay runs, from a new clone. (Kam, 30 Nov 2026) |
+| D33 | **The replay was driven by the session, not by hand.** Asked to run it in a second terminal, Kam said "you do it". The session drove the interactive replay itself, in a detached terminal, answered its forks as the reference did (the stale-clause fork, which the reference never had, by its recommended option), and accepted the folder-trust prompt for the clone. D26's other parts hold. (Kam, 30 Nov 2026, Session 8) |
+| D34 | **The replay's placement differences are accepted.** Of the reference's 83 map rows, the 18 the skill places in another file, in whole or part, and the one line the reference wrote by hand stand: which area owns a rule is a judgment (as D29 says of names). The misses that are fixed only in the skill's text are accepted without a second replay. (Kam, 30 Nov 2026, Session 8) |
 
 ### Reconciliations
 
@@ -431,6 +434,8 @@ Headless, it does steps 0–1, writes nothing, and stops (D7).
 | R8 | **The drop list's form.** The reference's entries (`- Line N (<key>): "<old>" → "<new>" (dropped). *<reason>.*`) record a rewording. D8 cuts and never types, so `move.mjs` writes each entry as `## Line <n>: <reason>`, a blank line, then the text exactly as it was. That is also where `nothing-lost.mjs` finds the dropped names. `move.mjs --help` defines the form (D11), and `/tidy-up`'s text points at it. (Session 4) |
 | R36 | **A scope mention is not a live path.** D6 makes a live path into an archived roadmap *due*, and D16 leaves a mention that names the old place as a scope. `measure.mjs` counts `.planning/<slug>/` only with a path after it; a bare one (punctuation may follow) is listed as a scope mention and does not count, so a correctly archived project can measure *lean*. (Session 7) |
 | R37 | **D18's gate, read exactly.** The ignored set is `git ls-files --others --ignored --exclude-standard --directory`, which lists an ignored folder without opening it (`git status --ignored` opens it, and a forbidden folder made the comparison empty). A code line the archive's confirmed manifest fixes is allowed beside comment-only code diffs. (Session 7) |
+| R38 | **A hard-wrapped root.** The fixture's rules were one line each, so `move.mjs` read a sentence to the end of its physical line; a real root is hard-wrapped. It now reads a line with the lines that continue it, matches words across a wrap, joins a part that moves into one line, and leaves a rule that moves whole as it was. `cut exactly "<text>"` cuts a story inside a title or brackets, and a fenced block is found by its first inner line. `nothing-lost.mjs` reads both sides the same way. (Session 8) |
+| R39 | **The reading figure, and a path's sections.** `measure.mjs` counted a file whole when its sections came before its path ("sections 1, 3 and 4 of `x`", "Session 13's entry in `x`"). It now takes them. Code and JSON a prompt cites whole still count (R7). (Session 8) |
 
 ## 4. How the sessions work
 

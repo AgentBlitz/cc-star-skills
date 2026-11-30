@@ -20,6 +20,8 @@ How a tidy runs, step by step. `SKILL.md` gives the order; this file gives the r
   go through a script.
 - **Forbidden paths stay closed.** Whatever the project's root, rules or deny rules close is closed to the tidy and its
   agents; say so in every agent's prompt.
+- **Measuring and mapping run nothing of the project's:** no script, test, build or container, whatever it prints. Read the
+  file that says it instead. Say so in every agent's prompt; the gate runs the project's standing checks, later.
 - **Consent first** for deny rules, copied checks and budgets: they change how the project's sessions behave.
 
 ## Guards
@@ -62,8 +64,12 @@ Write them down before mapping anything.
 The map is the tidy's real work: `reference/rule-map.md` says how to place each rule. Two more maps come with it:
 - **The planning tree:** the finished roadmaps and every live path into them (`check-paths.mjs --old .planning/<slug>`), the
   decision rows and their shapes (`decisions.mjs --json`), and the standing rules each prompt repeats.
-- **Components to retire:** a component that only the tests still use. Retiring one is never part of an in-session tidy:
-  it needs a roadmap session that records what the component answers, proves both paths agree, and only then deletes it.
+- **Components to retire:** a component that only the tests still use, or only the tests and the tools that make
+  committed files (a generator, an oracle, a recorder): a prototype, an old implementation kept to compare with, a vendored
+  reference. Don't look for it by unused exports: look for what the rules keep naming. Count the root's lines that name
+  each such thing, then check what imports, loads or reads it outside the tests and those tools. Nothing does: propose
+  retiring it, with those counts, and let the user decide. Retiring one is never part of an in-session tidy: it needs a
+  roadmap session that records what the component answers, proves both paths agree, and only then deletes it.
 
 **Count first, then reconcile.** Fix how each thing is counted before counting (the scripts share one tokenizer for words
 and backticked names), count the rules, names and rows, and only then compare the new files against them. A count taken

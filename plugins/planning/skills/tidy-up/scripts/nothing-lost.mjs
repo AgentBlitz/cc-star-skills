@@ -8,18 +8,22 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { names as namesOf, words, stats } from '../../../scripts/measure.mjs';
-import { parseMap, gitShow } from './move.mjs';
+import { names, words, stats } from '../../../scripts/measure.mjs';
+import { parseMap, gitShow, occurrences, flat, unwrap } from './move.mjs';
+
+/** The backticked names of a text, a name that wraps included (both sides are read the same way). */
+const namesOf = (text) => names(unwrap(text));
 
 export const HELP = `usage: nothing-lost.mjs --old <file> [--rev <rev>] --map <rule-map.md> --drop <drop-list.md>
                        [--also <file>] [--json] <new file>...
 
 Checks a split against the old file as it is at <rev> (default HEAD; read with git show):
-  names  every backticked name of the old file (per line, \`…\` with no line break, unique) is in one of
+  names  every backticked name of the old file (per line, a wrapped line joined, unique) is in one of
          three buckets: the new files, the drop list, or an "also written as" list with a reason;
   rules  every row of the rule map (move.mjs --help defines it) is in exactly one place across the new files
          and the drop list: its first words, and the first words of each cut, split and "root takes". When
          one of those starts inside the row's own first words, the row is checked by the words before it.
+         A "cut exactly" is on the drop list, and the row is checked by its words without it.
 The "also written as" list: the --also file, and the "## Also written as" section of the drop list, holding
 lines "- \`<old name>\` → \`<new form>\`: <reason>" ("->" too). The new form must be in the new files.
 It prints the counts (names by bucket, rules, and lines, bytes and words before and after), then one
@@ -42,24 +46,36 @@ export function parseAlso(text, { section = false } = {}) {
   return out;
 }
 
-function count(text, s) {
-  let n = 0;
-  if (!s) return 0;
-  for (let i = text.indexOf(s); i >= 0; i = text.indexOf(s, i + s.length)) n++;
-  return n;
-}
+const count = (text, s) => occurrences(text, s).length;
 
 /** The anchors of a map row: its first words, and those of each cut, split and root takes. */
 export function anchors(old, row) {
   const out = [];
-  const at = old.indexOf(row.firstWords);
+  const text = flat(old);
+  const at = occurrences(text, row.firstWords)[0]?.i ?? -1;
   let head = row.firstWords;
+  let body = row.firstWords;
+  // What "cut exactly" took out of the first words is not in the new file: check the words that are left.
+  const exact = row.also.filter((a) => a.kind === 'exact');
+  if (at >= 0 && exact.length) {
+    let rest = text.slice(at, at + 2000);
+    let touched = false;
+    for (const a of exact) {
+      const hit = occurrences(rest, a.at)[0];
+      if (!hit) continue;
+      if (hit.i < row.firstWords.length) touched = true;
+      rest = rest.slice(0, hit.i) + rest.slice(hit.i + hit.len);
+    }
+    if (touched) { body = rest; head = rest.split(/\s+/).slice(0, Math.max(6, row.firstWords.split(/\s+/).length)).join(' '); }
+  }
   for (const a of row.also) {
-    if (!a.at) continue;
+    if (!a.at || a.kind === 'exact') continue;
     out.push({ row: row.n, kind: a.kind, words: a.at });
-    const s = at < 0 ? -1 : old.indexOf(a.at, at);
-    if (s >= 0 && s < at + row.firstWords.length) {
-      const cut = row.firstWords.slice(0, s - at).trim();
+    const s = body === row.firstWords
+      ? (at < 0 ? -1 : occurrences(text.slice(at), a.at)[0]?.i ?? -1)
+      : occurrences(body, a.at)[0]?.i ?? -1;
+    if (s >= 0 && s < head.length) {
+      const cut = body.slice(0, s).trim();
       if (cut.length < head.length) head = cut;
     }
   }
@@ -99,6 +115,12 @@ export function nothingLost({ old, map, newFiles, drop, also = [] }) {
       else if (!total) { rules.missing++; findings.push(`${what} is in no new file and not on the drop list: "${a.words}"`); }
       else { rules.twice++; findings.push(`${what} is in ${total} places (${where.map((x) => (x.n > 1 ? `${x.file} ×${x.n}` : x.file)).join(', ')}): "${a.words}"`); }
     }
+  }
+  const exact = new Map();
+  for (const row of map.rows) for (const a of row.also) if (a.kind === 'exact') exact.set(a.at.trim(), (exact.get(a.at.trim()) || 0) + 1);
+  for (const [text, n] of exact) {
+    const have = count(drop.text, text);
+    if (have < n) findings.push(`"cut exactly" ${n} time${n === 1 ? '' : 's'}, but on the drop list ${have}: "${text}"`);
   }
   const before = stats(old);
   const after = newFiles.map((f) => ({ file: f.file, ...stats(f.text) }));

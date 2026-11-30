@@ -19,7 +19,7 @@
 | 5 | `/tidy-up` itself | ✅ | `plugins/planning/skills/tidy-up/SKILL.md`; `reference/` (method, rule-map, quiz, loading, enforcement, register); `templates/` (root, rules-file, `roadmap/` plan, session-retire, session-register, session-split); `test/skill-lint.test.mjs`, `test/contract.test.mjs`; both manifests' descriptions | 174/174 tests (35 new: 26 skill-lint, 8 contract, 1 genericity); both genericity runs clean with `--require-deny`; validate passed; `SKILL.md` 143 lines (cap 200), description 1,034 characters; planted failures caught and restored (an unnamed reference file, a bad `/planning:` name, a reworded RULE in a tracker, a bad effort in a template) | For S6: the skill-lint table (`SKILLS` in `test/skill-lint.test.mjs`) caps archive-roadmap at 380, roadmap at 220 and session at 180 lines; S6 adds its README check there. Its `notFor` flag is set only where a description has a "Not for" today (handoff, tidy-up). `contract.test.mjs` reads `/roadmap`'s legend line and its `^> The last action` RULE line, `/archive-roadmap`'s three `grep -Ec` patterns, and `/calibrate-roadmap` 5c's "This block is what `autopilot.sh` parses" sentence: S6's edits keep those lines' form. `/tidy-up` step 4 names `/archive-roadmap` with no section pointer: S6 adds the pointer to batch mode there |
 | 6 | The hooks | ✅ | `plugins/planning/skills/archive-roadmap/SKILL.md`, `roadmap/SKILL.md`, `session/SKILL.md`; `/tidy-up`'s archive step and `reference/method.md`; `test/hooks.test.mjs`; `test/frozen/archive-guards.txt`, `contracts.txt`; the README check in `test/skill-lint.test.mjs`; README drafts | 187/187 tests (13 new: 12 hooks, 1 skill-lint); both genericity runs clean with `--require-deny`; validate passed; the guard lines and THE RULE word for word against `6fa2f65`; the D23 skills and `autopilot.sh` unchanged since `6fa2f65`; 10 planted failures caught and restored | For S7, the trial must exercise what the gate reads only as text: the batch (three roadmaps, one manifest, one question, one commit), a log that declares its roadmap and names another live one (it must move), the fix and leave lines with the `--except` file, and a fixed file that was already modified (fixed, left out of the commit). On this repo the documented searches list every line S7 expects for platform-audit, 83 in all with the 12 logs that move, and match `check-paths --old`; they also list `plugins/planning/test/measure.test.mjs:381` (it skips once platform-audit is archived) and lines in this roadmap's own plan, prompts, brief and tracker, to leave with a reason. `archive-roadmap` is 378 lines (cap now 400) |
 | 7 | Trial: the fixture and this repo (by hand) | ✅ | platform-audit archived in `51e99fd`; `scripts/measure.mjs` (scope mentions, R36); `nothing-lost.mjs` (verdict line); tidy-up `SKILL.md`, `reference/{method,enforcement,rule-map}.md`, `templates/roadmap/session-split.md`; `test/measure.test.mjs`, `test/skill-lint.test.mjs`; D28–D30, R36–R37 | Small fixture tidied in the session, measures lean, every gate clean, quiz 10/10; large fixture's roadmap valid (dry-run, frontmatter, `move.mjs --check`), retire session for `legacy-import`, 245/289 rules agree and Kam ruled on the rest (D29); audit 105/105 with its deny-list rule active; standing gate 188/188, both genericity runs clean, validate passed | For S8: compare the replay's live-path list with R36 (a bare folder is a scope); watch for pointers in the map (finding 4) and for whole-log reads; `/session` step 2 still reads `PLAN.md` whole |
-| 8 | The replay (by hand) | ⛔ | `skills/tidy-up/SKILL.md`, `reference/method.md` (the guard, D31); `test/tidy-guard.test.mjs` | The replay has not run; no `compare.md`. Standing gate after the guard fix: 193/193, both genericity runs clean, validate passed | Needs decision: has the autopilot in the reference (plan `changelog-help-logs`, started 30 Nov 11:17) finished, so Session 8 can run? — yes: run it, from a new clone · not yet: leave it stopped |
+| 8 | The replay (by hand) | ✅ | `scripts/measure.mjs`; `skills/tidy-up/scripts/{move,nothing-lost}.mjs`; `SKILL.md`, `reference/{method,rule-map,enforcement}.md`; `test/{split-tools,measure}.test.mjs`; the guard (D31); D32–D34, R38–R39 | `compare.md` gives a verdict for all 83 rows, 29 drop-list entries and 22 names; the clause kept; the clone gone; HEAD and refs unchanged; standing gate 199/199 (6 new), both genericity runs clean, validate passed | For S9: the skill-text fixes of this session were not re-run in a replay (D34); the evals are the next check of them. `/session` step 2 still reads `PLAN.md` whole: not decided |
 | 9 | Evals and release 1.9.0 (by hand) | ⬜ | | | |
 
 Legend: ⬜ Not started · 🟡 In progress · ✅ Done · ⛔ Blocked
@@ -27,9 +27,8 @@ Legend: ⬜ Not started · 🟡 In progress · ✅ Done · ⛔ Blocked
 ## Open items / blockers
 
 - [ ] **Kam's time** for the by-hand Sessions 7, 8 and 9 (D26).
-- [ ] **A second terminal** for S7's fixture runs and S8's replay, each started with `--plugin-dir` (PLAN §4).
-- [ ] **Session 8 waits for the reference to be idle.** Its autopilot moves HEAD and refs, which the gate compares. Record both again
-  when Session 8 starts over; the clone and the settings file were deleted on 30 Nov.
+- [x] **A second terminal** for S7's fixture runs and S8's replay, each started with `--plugin-dir` (PLAN §4). S8's was driven by the session (D33).
+- [x] **Session 8 waits for the reference to be idle.** It was idle; HEAD and refs were recorded at 16:09 and compared at 17:03, unchanged.
 - [ ] **The billed evals:** none until Kam says so, in Session 9 (D27).
 - [ ] **The push:** Kam pushes `main` and the tag `planning--v1.9.0` to `origin` and `GITLAB` after Session 9.
 - [ ] **Outside this roadmap:** user-guides' deny list was lost when that roadmap was archived, so `node plugins/user-guides/test/genericity.mjs` skips its deny-list rule. This is noted for Kam; it is not this roadmap's job.
@@ -89,6 +88,41 @@ Legend: ⬜ Not started · 🟡 In progress · ✅ Done · ⛔ Blocked
 
 1 finding, before the replay itself: **`/tidy-up`'s autopilot guard was machine-wide.** `pgrep -f autopilot.sh` matched the
 autopilots of two other projects, so `/tidy-up` would have refused to start in the clone. Fixed, with a test (D31).
+
+### Session 8: the replay
+
+Run on the clone at the commit before the hand-made tidy-up, with the working copy of the plugin and the forks answered as the
+reference's were. It took about 16 minutes, and wrote a two-session roadmap. `sources/replay/compare.md` has every verdict.
+
+- **Figures:** root lines, bytes and words, 81 story lines, 168 decision rows, 4 finished roadmaps and 30 logs all match the
+  reference, including the two logs that move by their field. The reading figures did not: see Fixed 2.
+- **Rule map, 83 rows:** 29 agree; 1 is equivalent; 30 are in the same place with parts missed (15 of them all the parts, 15
+  some); 18 are in another file in whole or part (accepted, D34); 4 are misses (3 the tool's, 1 the skill text's); 1 is a line
+  the reference wrote by hand (accepted, D34).
+- **Drop list, 29 entries:** 7 the same (3 of them by a fork); 12 found by the mapping agents and kept in the text; 1 found and
+  left by a fork; 1 raised to the owner; 6 about the retired component; 2 about the ignore rule. 22 names: 7 dropped too, 15
+  kept with their clauses. No name was lost.
+- **Areas:** ten proposed, against six. Answered with the six.
+- **The stale-looking clause:** kept, as one general sentence.
+- **Deny rules:** anchored, and all but one form of the reference's.
+- **Not offered:** retiring the component, and narrowing the ignore rule.
+
+**Fixed, with tests:**
+1. `move.mjs` and `nothing-lost.mjs` on a hard-wrapped root (R38). This is why the agents were told to move rules whole: the first
+   map had no split and no "root takes". On the real root, the replay's own map, with its stories cut by `cut exactly`, runs
+   without its workarounds: 107 rules, 1,419 names (1,403 + 16), 0 missing.
+2. `measure.mjs` counted a file whole when its sections came before its path (R39). One live prompt: 92,236 words before and
+   32,482 after; 27,760 without code, against the reference's 27,849.
+
+**Fixed, in the skill's text only** (not re-run, D34):
+1. What a component to retire is, and how to find it (`method.md`). It was not offered because the skill looked for unused
+   exports.
+2. A sweep for cross-area parts once the areas are drawn, and that a rule about every change of one kind often belongs in the
+   root (`rule-map.md`).
+3. Every story or stale clause found gets an outcome (`rule-map.md`).
+4. A command's three deny forms, and offering to narrow an ignore rule (`enforcement.md`).
+5. Measuring and mapping run nothing of the project's (`method.md`, `SKILL.md`): one mapping agent tried a container command
+   that only lists services, and the settings refused it.
 
 ## Session log
 
@@ -332,3 +366,17 @@ Runtime: opus (claude-opus-5-5) / high, interactive `/planning:session`
   - add `--strict-mcp-config` to the replay command: it is what turns off the user's and the plugins' MCP servers, since a
     settings file can't do it for all of them. Neither it nor the settings file was tried in a session;
   - read the reference at commit `918c9e4` (`git show 918c9e4:<path>`), so a later commit there can't move the lines.
+
+### Session 8 — The replay, by hand (2026-11-30): done
+
+Runtime: opus (claude-opus-5-5) / high, interactive `/planning:session`
+
+- **Done:** the replay, the comparison, the fixes above, and the clean-up. Kam answered that the reference was idle (D32), said to
+  run the replay for them (D33), and accepted the differences with no second replay (D34).
+- **Deviations:** the replay was driven by the session rather than by Kam (D33), and the trust prompt was accepted for the clone.
+  The reference was also read with `git -C … rev-parse`, `for-each-ref`, `cat-file` and `ls-tree` (outside §4's three
+  commands), and with `git clone`. The transcript shows no hook ran, so
+  `disableAllHooks` held; `--strict-mcp-config` turned off every server but the browser extension's, whose tools were offered.
+  Nothing called them, in the session or its agents (D25 says no MCP servers).
+- **Left on this machine:** the replay's own transcript in Claude Code's project folder, and a trust entry for the deleted clone.
+  The copy of the transcript is in `sources/replay/`.

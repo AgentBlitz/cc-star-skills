@@ -36,11 +36,14 @@ THE RULE MAP: a markdown file holding one or more tables with this header (other
 
   Lines        advisory: the rule's old lines, which may have moved; rules are found by their first words.
   First words  the rule's opening words, as written (\\| for a "|"), found exactly once in the old file, at
-               the start of the rule (after its list marker). Six or more words is usually enough.
+               the start of the rule (after its list marker). Six or more words is usually enough. A fenced
+               block that is a rule of its own is found by its first line inside the fence.
   To           root, an area (a-z, 0-9 and -), or drop. "<place>#<slot>" picks a named slot of its skeleton.
   Also         empty, or items separated by ";":
     cut "<first words>" [(<reason>)]   cut that sentence (a story) out of the rule, to the drop list; the
                                        reason defaults to "a story". A whole sub-item line goes with it.
+    cut exactly "<text>" [(<reason>)]  cut just that text, as written and nothing more, such as
+                                       " (from session 4)" in a title, or "from session 4; " before a number.
     split at "<first words>" → <area>  move the rule's text from those words to the end of their line to
                                        <area>, under "From the other areas", labelled with the rule's name.
     root takes "<first words>"         move that sentence up to the root, under "From the other areas",
@@ -49,6 +52,9 @@ THE RULE MAP: a markdown file holding one or more tables with this header (other
                                        place gets one line, "- **<name>.** <what> enforces this rule; …".
     drop (<reason>)                    the reason for a To = drop row; every dropped rule needs one.
   "->" may stand for "→". A sentence ends at ". ", "! " or "? " outside backticks, or at the end of its line.
+  A hard-wrapped line counts with the lines that continue it: a line, here, runs to the next sub-item, table
+  row, fence, blank line or hard break. Words match across a wrap, and a part that moves is joined into one
+  line; a rule that moves whole keeps its own line breaks.
   A rule's name is its bold title (**Name.**), else its first three words and "…". A label reads
   "- **<name>** (from <place>): <the moved text>", where <place> is where the rest of the rule now lives.
 
@@ -117,6 +123,7 @@ export function parseUnits(text) {
       cur.lastLine = i + 1;
     } else {
       cur = { start: l.start, end: l.end, contentStart: l.start, line: i + 1, lastLine: i + 1, kind: 'para' };
+      if (FENCE.test(t) && lines[i + 1]) cur.fenceStart = lines[i + 1].start;
       units.push(cur);
     }
     if (FENCE.test(t)) fence = true;
@@ -130,17 +137,58 @@ export function lineOf(text, offset) {
   return n;
 }
 
-function occurrences(text, s) {
+/** One line's text: each wrap (a line break and the indent around it) as one space. */
+export const flat = (s) => s.replace(/[ \t]*\n[ \t]*/g, ' ');
+
+/** Where s is found in text, its spaces matching a wrap too: [{ i, len }]. */
+export function occurrences(text, s) {
+  if (!s) return [];
+  const re = s.split(/[ \t]+/).map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('(?:[ \\t]+|[ \\t]*\\n[ \\t]*)');
+  return [...text.matchAll(new RegExp(re, 'g'))].map((m) => ({ i: m.index, len: m[0].length }));
+}
+
+const ROW = /^\s*\|/;
+/** Does this line continue the one before it (a soft wrap)? */
+function continues(line, prev) {
+  return Boolean(prev.trim()) && Boolean(line.trim()) && !/^\s*(?:[-*+]|\d+[.)])[ \t]/.test(line) && !ROW.test(line) && !ROW.test(prev)
+    && !FENCE.test(line) && !FENCE.test(prev) && !/^\s*(?:>|<!--)/.test(line) && !HEADING.test(line) && !RULE_LINE.test(line)
+    && !HEADING.test(prev) && !RULE_LINE.test(prev) && !/(?: {2}|\\)$/.test(prev);
+}
+/** The wrapped line around offset s, in the rule u: { start, end }. */
+function wrappedLine(text, u, s) {
+  let fence = false;
+  let cur = null;
+  let prev = '';
+  for (const l of lineTable(text.slice(u.start, u.end))) {
+    const isFence = FENCE.test(l.text);
+    if (cur && !fence && continues(l.text, prev)) cur.end = u.start + l.end;
+    else {
+      if (cur && s >= cur.start && s <= cur.end) return cur;
+      cur = { start: u.start + l.start, end: u.start + l.end };
+    }
+    if (isFence) fence = !fence;
+    prev = l.text;
+  }
+  return cur;
+}
+/** The text with every soft wrap joined, so a name or a sentence that wraps is in one line. */
+export function unwrap(text) {
   const out = [];
-  if (!s) return out;
-  for (let i = text.indexOf(s); i >= 0; i = text.indexOf(s, i + s.length)) out.push(i);
-  return out;
+  let fence = false;
+  let prev = '';
+  for (const line of text.split('\n')) {
+    if (out.length && !fence && continues(line, prev)) out[out.length - 1] += ` ${line.trim()}`;
+    else out.push(line);
+    if (FENCE.test(line)) fence = !fence;
+    prev = line;
+  }
+  return out.join('\n');
 }
 
 /** Where the sentence that starts at s ends: after its ". ", "! " or "? " (outside backticks), or at the end
- *  of its line. The end is never inside the first words themselves (minEnd). */
-export function sentenceEnd(text, s, minEnd = s) {
-  let eol = text.indexOf('\n', s);
+ *  of its line (limit, when its line wraps). The end is never inside the first words themselves (minEnd). */
+export function sentenceEnd(text, s, minEnd = s, limit = -1) {
+  let eol = limit >= 0 ? limit : text.indexOf('\n', s);
   if (eol < 0) eol = text.length;
   let tick = false;
   for (let i = s; i < eol; i++) {
@@ -150,7 +198,7 @@ export function sentenceEnd(text, s, minEnd = s) {
     let e = i + 1;
     while (e < eol && ')"\'*_'.includes(text[e])) e++;
     if (e < minEnd) continue;
-    if (e === eol || text[e] === ' ' || text[e] === '\t') return e;
+    if (e === eol || /\s/.test(text[e])) return e;
   }
   return eol;
 }
@@ -187,6 +235,7 @@ const QUOTED = '"((?:[^"\\\\]|\\\\.)+)"';
 const unq = (s) => s.replace(/\\(.)/g, '$1');
 const ALSO = [
   { kind: 'cut', re: new RegExp(`^cut\\s+${QUOTED}\\s*(?:\\((.+)\\))?$`, 'i'), take: (m) => ({ at: unq(m[1]), reason: m[2] ? m[2].trim() : 'a story' }) },
+  { kind: 'exact', re: new RegExp(`^cut\\s+exactly\\s+${QUOTED}\\s*(?:\\((.+)\\))?$`, 'i'), take: (m) => ({ at: unq(m[1]), reason: m[2] ? m[2].trim() : 'a story' }) },
   { kind: 'split', re: new RegExp(`^split\\s+at\\s+${QUOTED}\\s*(?:→|->)\\s*([^\\s]+)$`, 'i'), take: (m) => ({ at: unq(m[1]), to: m[2].replace(/`/g, '') }) },
   { kind: 'rootTakes', re: new RegExp(`^root\\s+takes:?\\s+${QUOTED}$`, 'i'), take: (m) => ({ at: unq(m[1]) }) },
   { kind: 'pointer', re: /^pointer\s*(?:→|->)\s*(.+)$/i, take: (m) => ({ by: m[1].trim() }) },
@@ -264,8 +313,9 @@ export function parseMap(text) {
 
 // ---------- the plan: every piece of text and where it goes ----------
 
-function ruleName(old, unit, firstWords) {
-  const m = old.slice(unit.contentStart, unit.end).match(/^\*\*([^*\n]+?)\*\*/);
+/** A rule's name, from its text without what "cut exactly" took out of it. */
+function ruleName(body, firstWords) {
+  const m = body.match(/^\*\*([^*\n]+?)\*\*/);
   if (m) return m[1].replace(/[\s.:]+$/, '');
   const w = firstWords.replace(/\*/g, '').split(/\s+/).filter(Boolean);
   return w.length > 3 ? `${w.slice(0, 3).join(' ')}…` : w.join(' ');
@@ -277,7 +327,7 @@ export function plan(old, map) {
   const problems = [];
   const units = parseUnits(old);
   const byStart = new Map();
-  for (const u of units) { byStart.set(u.start, u); byStart.set(u.contentStart, u); }
+  for (const u of units) { byStart.set(u.start, u); byStart.set(u.contentStart, u); if (u.fenceStart) byStart.set(u.fenceStart, u); }
   const claimed = new Map();
   const pieces = [];
   const rowAt = (r) => `row ${r.n}`;
@@ -286,11 +336,11 @@ export function plan(old, map) {
     const hits = occurrences(old, r.firstWords);
     if (!hits.length) { problems.push(`${rowAt(r)}: first words not found: "${r.firstWords}"`); continue; }
     if (hits.length > 1) {
-      problems.push(`${rowAt(r)}: first words found ${hits.length} times (lines ${hits.map((h) => lineOf(old, h)).join(', ')}): "${r.firstWords}"`);
+      problems.push(`${rowAt(r)}: first words found ${hits.length} times (lines ${hits.map((h) => lineOf(old, h.i)).join(', ')}): "${r.firstWords}"`);
       continue;
     }
-    const u = byStart.get(hits[0]);
-    if (!u) { problems.push(`${rowAt(r)}: first words do not start a rule (line ${lineOf(old, hits[0])}): "${r.firstWords}"`); continue; }
+    const u = byStart.get(hits[0].i);
+    if (!u) { problems.push(`${rowAt(r)}: first words do not start a rule (line ${lineOf(old, hits[0].i)}): "${r.firstWords}"`); continue; }
     if (claimed.has(u)) { problems.push(`line ${u.line}: a rule in two rows (rows ${claimed.get(u).n} and ${r.n})`); continue; }
     claimed.set(u, r);
     r.unit = u;
@@ -304,18 +354,20 @@ export function plan(old, map) {
   for (const r of map.rows) {
     const u = r.unit;
     if (!u || !r.to) continue;
-    const name = ruleName(old, u, r.firstWords);
     const removals = [];
     for (const a of r.also) {
       if (!a.at) continue;
-      const hits = occurrences(old, a.at).filter((h) => h >= u.start && h < u.end);
-      const label = a.kind === 'rootTakes' ? 'root takes' : a.kind === 'split' ? 'split at' : 'cut';
+      const hits = occurrences(old, a.at).filter((h) => h.i >= u.start && h.i < u.end);
+      const label = { rootTakes: 'root takes', split: 'split at', exact: 'cut exactly', cut: 'cut' }[a.kind];
       if (!hits.length) { problems.push(`${rowAt(r)}: ${label} "${a.at}" is not in its rule`); continue; }
       if (hits.length > 1) { problems.push(`${rowAt(r)}: ${label} "${a.at}" is in its rule ${hits.length} times`); continue; }
-      const s = hits[0];
-      const ls = old.lastIndexOf('\n', s - 1) + 1;
-      let eol = old.indexOf('\n', s);
-      if (eol < 0) eol = old.length;
+      const s = hits[0].i;
+      const atEnd = s + hits[0].len;
+      if (a.kind === 'exact') { removals.push({ a, from: s, to: atEnd, s, text: old.slice(s, atEnd).trim() }); continue; }
+      const { start: ls, end: eol } = wrappedLine(old, u, s);
+      // The whitespace before s goes with what is cut there (a wrap's line break and indent too).
+      let back = s;
+      while (back > ls && /\s/.test(old[back - 1])) back--;
       const lineText = old.slice(ls, eol);
       const lead = lineText.match(/^[ \t]*(?:(?:[-*+]|\d+[.)])[ \t]+)?/)[0];
       const cs = ls + lead.length;
@@ -326,15 +378,17 @@ export function plan(old, map) {
       if (a.kind === 'split') {
         let end = eol;
         while (end > s && /\s/.test(old[end - 1])) end--;
-        text = old.slice(s, end);
+        text = flat(old.slice(s, end));
         if (s === cs) {
           if (firstLine) { problems.push(`${rowAt(r)}: split at "${a.at}" takes the whole rule; give it To = ${a.to}`); continue; }
           from = ls - 1; to = eol;
         } else {
-          from = old[s - 1] === ' ' ? s - 1 : s; to = end;
+          from = back; to = end;
         }
       } else {
-        const e = sentenceEnd(old, s, s + a.at.length);
+        const e = sentenceEnd(old, s, atEnd, eol);
+        const raw = old.slice(s, e);
+        const body = a.kind === 'cut' ? raw : flat(raw);
         const restBlank = !old.slice(e, eol).trim();
         if (s === cs && restBlank) {
           if (firstLine) {
@@ -342,13 +396,16 @@ export function plan(old, map) {
             continue;
           }
           from = ls - 1; to = eol;
-          text = a.kind === 'cut' ? old.slice(ls, eol) : old.slice(s, e);
+          text = a.kind === 'cut' ? old.slice(ls, eol) : body;
         } else if (!restBlank) {
-          from = s; to = e + 1;
-          text = old.slice(s, e);
+          const wrapsAfter = /^[ \t]*\n/.test(old.slice(e, eol));
+          if (s === cs) { from = s; to = e; while (/\s/.test(old[to])) to++; }
+          else if (wrapsAfter) { from = back; to = e; }
+          else { from = s; to = e + 1; }
+          text = body;
         } else {
-          from = old[s - 1] === ' ' ? s - 1 : s; to = e;
-          text = old.slice(s, e);
+          from = back; to = e;
+          text = body;
         }
       }
       removals.push({ a, from, to, s, text });
@@ -356,6 +413,8 @@ export function plan(old, map) {
     removals.sort((x, y) => x.from - y.from);
     let overlap = false;
     for (let i = 1; i < removals.length; i++) {
+      // Two neighbours may both claim the space between them.
+      if (removals[i].from < removals[i - 1].to && !old.slice(removals[i].from, removals[i - 1].to).trim()) removals[i].from = removals[i - 1].to;
       if (removals[i].from < removals[i - 1].to) { problems.push(`${rowAt(r)}: "${removals[i - 1].a.at}" and "${removals[i].a.at}" overlap`); overlap = true; }
     }
     if (overlap) continue;
@@ -363,6 +422,15 @@ export function plan(old, map) {
     let at = u.start;
     for (const x of removals) { head += old.slice(at, x.from); at = x.to; }
     head += old.slice(at, u.end);
+    if (removals.length) head = head.trimEnd();
+    const exact = removals.filter((x) => x.a.kind === 'exact');
+    let nameBody = '';
+    at = u.contentStart;
+    for (const x of exact) { nameBody += old.slice(at, x.from); at = x.to; }
+    nameBody = flat(nameBody + old.slice(at, u.end));
+    const fwEnd = u.contentStart + (occurrences(old, r.firstWords)[0]?.len || 0);
+    const name = ruleName(nameBody, exact.some((x) => x.from < fwEnd) ? nameBody.split(/\s+/).slice(0, 6).join(' ') : r.firstWords);
+    if (!head.replace(/^([-*+]|\d+[.)])(\s+|$)/, '').trim()) { problems.push(`${rowAt(r)}: its cuts take the whole rule; give it To = drop`); continue; }
     const pointer = r.also.find((a) => a.kind === 'pointer');
     const item = u.kind === 'item';
     const base = { row: r.n, order: u.start, line: u.line };
@@ -376,7 +444,7 @@ export function plan(old, map) {
     }
     for (const x of removals) {
       const line = lineOf(old, x.s);
-      if (x.a.kind === 'cut') {
+      if (x.a.kind === 'cut' || x.a.kind === 'exact') {
         pieces.push({ row: r.n, order: x.s, line, kind: 'drop', file: 'drop', reason: x.a.reason, text: x.text, item: /^\s*[-*+]\s/.test(x.text) });
       } else {
         const target = x.a.kind === 'split' ? x.a.to : 'root';
@@ -391,7 +459,7 @@ export function plan(old, map) {
     rows: map.rows.length,
     rules: units.length,
     to: {},
-    cuts: map.rows.reduce((n, r) => n + r.also.filter((a) => a.kind === 'cut').length, 0),
+    cuts: map.rows.reduce((n, r) => n + r.also.filter((a) => a.kind === 'cut' || a.kind === 'exact').length, 0),
     splits: map.rows.reduce((n, r) => n + r.also.filter((a) => a.kind === 'split').length, 0),
     rootTakes: map.rows.reduce((n, r) => n + r.also.filter((a) => a.kind === 'rootTakes').length, 0),
     pointers: count('pointer'),

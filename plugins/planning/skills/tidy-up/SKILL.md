@@ -77,11 +77,13 @@ go on.
 
 **2. Map** (`reference/rule-map.md`). Take every rule of the root to one of four places: root, area, pointer or drop.
 - Read the root at most 150 lines a call. Over about 300 lines, run up to three read-only Agents in parallel, each over a
-  line range, each given the four places, the never-open paths and `move.mjs --help`, and each returning map rows only.
+  line range, each given the four places, the never-open paths, "run nothing of the project's" and `move.mjs --help`, and
+  each returning map rows only.
 - Check every stale-looking clause for a rule that only it states, and mark the splits, the cuts, the "root takes" and
   the pointers (a rule a check already enforces in full).
 - Map the planning tree too: the finished roadmaps (`node $P/check-paths.mjs --old .planning/<slug>` for each), the rows
-  (`node $P/decisions.mjs --json`), the standing rules every prompt repeats, and any component only the tests still use.
+  (`node $P/decisions.mjs --json`), the standing rules every prompt repeats, and any component only
+  the tests (and the tools that make committed files) still use (`reference/method.md` › Map).
 - Count first (rules, names, rows), and reconcile after. Run `node $T/move.mjs --check` until the map places every rule.
 
 **3. Ask** the project's own forks, recommended option first, in one round (two AskUserQuestion calls when there are more
