@@ -18,7 +18,7 @@ Ask these in order, and stop at the first yes:
 1. **Pointer:** does something already enforce it? A test, a lint rule, a type, a script, a hook or a deny rule. Then its
    text goes to the drop list, and one line in its place says what enforces it (`pointer → <what>`). A rule enforced only in
    part is not a pointer: keep it, and name the check in its text if it doesn't already.
-2. **Drop:** is it stale? A finished roadmap's story, a retired component's rule, or a rule a later decision replaced whole.
+2. **Drop:** is it stale? A finished roadmap's story, a retired component's rule (every rule about it, the data it left included), or a rule a later decision replaced whole.
    It goes to the drop list with its reason. First run the stale-clause test below.
 3. **Area:** does it govern one part of the tree, so a session that never touches that part never needs it? It goes to that
    area's rules file.

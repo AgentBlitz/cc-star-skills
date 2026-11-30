@@ -233,7 +233,7 @@ test('tidy-up: the reference files point at the formats\' homes and hold what th
   assert.match(loading, /https:\/\/code\.claude\.com\/docs\//);
   for (const w of ['claude-code-guide', 'InstructionsLoaded']) assert.ok(loading.includes(w), `loading.md: ${w}`);
   const enf = ref('enforcement.md');
-  for (const w of ['`//x`', '`/x`', '`**/x`', 'probe', 'push-rule trap', '`git status --porcelain --ignored', '`git ls-files -ci --exclude-standard`']) {
+  for (const w of ['`//x`', '`/x`', '`**/x`', 'probe', 'push-rule trap', '`git ls-files --others --ignored --exclude-standard --directory', '`git ls-files -ci --exclude-standard`']) {
     assert.ok(enf.includes(w), `enforcement.md: ${w}`);
   }
 });

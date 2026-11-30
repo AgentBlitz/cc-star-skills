@@ -23,7 +23,8 @@ Checks a split against the old file as it is at <rev> (default HEAD; read with g
 The "also written as" list: the --also file, and the "## Also written as" section of the drop list, holding
 lines "- \`<old name>\` → \`<new form>\`: <reason>" ("->" too). The new form must be in the new files.
 It prints the counts (names by bucket, rules, and lines, bytes and words before and after), then one
-"nothing-lost:" line per finding. Exit 0 when nothing is lost; 1 on findings; 2 on a usage error.
+"nothing-lost:" line per finding, and last a verdict line ("nothing-lost: clean", or the number of findings),
+so a cut-off output still ends with the result. Exit 0 when nothing is lost; 1 on findings; 2 on a usage error.
 `;
 
 const ALSO_LINE = /^[-*+]\s+`([^`\n]+)`\s*(?:→|->)\s*(.+?)\s*:\s*(.*)$/;
@@ -185,6 +186,7 @@ export function main(argv, { cwd = process.cwd(), stdout = (s) => process.stdout
   stdout(`nothing-lost: names: ${n.old} = ${n.new} in the new files + ${n.drop} on the drop list + ${n.also} also written as; ${n.missing} missing\n`);
   stdout(`nothing-lost: rules: ${r.rules.rows} rows, ${r.rules.anchors} first words checked: ${r.rules.once} in one place, ${r.rules.missing} missing, ${r.rules.twice} in more than one\n`);
   for (const f of r.findings) stdout(`nothing-lost: ${f}\n`);
+  stdout(r.ok ? 'nothing-lost: clean\n' : `nothing-lost: FAILED, ${r.findings.length} finding${r.findings.length === 1 ? '' : 's'}\n`);
   return r.ok ? 0 : 1;
 }
 

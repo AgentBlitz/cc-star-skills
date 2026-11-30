@@ -78,7 +78,8 @@ go on.
 **2. Map** (`reference/rule-map.md`). Take every rule of the root to one of four places: root, area, pointer or drop.
 - Read the root at most 150 lines a call. Over about 300 lines, run up to three read-only Agents in parallel, each over a
   line range, each given the four places, the never-open paths and `move.mjs --help`, and each returning map rows only.
-- Check every stale-looking clause for a rule that only it states, and mark the splits, the cuts and the "root takes".
+- Check every stale-looking clause for a rule that only it states, and mark the splits, the cuts, the "root takes" and
+  the pointers (a rule a check already enforces in full).
 - Map the planning tree too: the finished roadmaps (`node $P/check-paths.mjs --old .planning/<slug>` for each), the rows
   (`node $P/decisions.mjs --json`), the standing rules every prompt repeats, and any component only the tests still use.
 - Count first (rules, names, rows), and reconcile after. Run `node $T/move.mjs --check` until the map places every rule.
@@ -118,7 +119,7 @@ in `/roadmap`'s format: its steps 3, 5 and 6 for `PLAN.md`, `TRACKER.md` and the
 rows, and the map becomes §8. Rate the sessions with `/calibrate-roadmap`'s steps 2–4, then its step 5 (5a–5c).
 
 **5. Report** (`reference/method.md` › The report). On the in-session path: write the log in `/wrapup`'s format (read that
-skill's template), with the figures before and after, the drop list and the quiz; make one commit, staged by pathspec; then
+skill's template), with the figures before and after, the drop list and the quiz; make one commit, staged by pathspec, after `/archive-roadmap`'s own; then
 print the figures, the budget line (`node $P/measure.mjs --brief`), and suggest `/context` in a fresh session. On the roadmap
 path: the folder, the sessions and their runtime table, and "run `/planning:session`" to start.
 

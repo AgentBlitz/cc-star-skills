@@ -31,7 +31,7 @@ A root of 200 lines or fewer and one rules file per area, cut from the old root 
 consented deny rules and copied checks; and every live prompt re-pointed. The project behaves the same before and after.
 
 ## Do
-1. **The figures before,** at HEAD: `measure.mjs --json`, and the sorted `!!` lines of `git status --porcelain --ignored`.
+1. **The figures before,** at HEAD: `measure.mjs --json`, and the sorted ignored set, `git ls-files --others --ignored --exclude-standard --directory`.
 2. **The skeletons** from the templates: the root's structural text, and each area's title, `paths:` and two scope lines.
 3. **The cut:** `move.mjs --check` with §8 until it reports nothing, then `move.mjs`. Then only the targeted edits §8 names.
 4. **The copied checks** (<D…>): `check-rules.mjs` and `decisions.mjs` into `<where the project keeps its checks>`, headers
@@ -51,7 +51,7 @@ consented deny rules and copied checks; and every live prompt re-pointed. The pr
   `decisions.mjs --check` pass, and a planted failure for each fails it (restored).
 - The quiz: ten questions from the next session's own work, scored against the old root, all right in one round.
 - The before-and-after comparison: every changed file is an instruction file, under `.planning/`, a path in a doc, a code
-  comment, a consented settings change or a copied check; the `!!` lines are unchanged.
+  comment, a consented settings change or a copied check; the ignored set is unchanged.
 - The project's standing checks pass with the same counts as before, under the new deny rules.
 
 ## Finish

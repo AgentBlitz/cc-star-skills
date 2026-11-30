@@ -46,7 +46,8 @@ A Bash deny rule matches the **whole command text**. A rule like `Bash(git * pus
 
 A tidy sometimes finds an ignore rule that matches too widely (a bare `x/` that also hides a nested folder of the same name),
 and narrows it (`/x/`). The ignored set must not change:
-1. Before: `git status --porcelain --ignored | grep '^!!' | sort > <scratch>/ignored-before.txt`.
+1. Before: `git ls-files --others --ignored --exclude-standard --directory | sort > <scratch>/ignored-before.txt`. It lists an ignored folder
+   without opening it, so a folder the project forbids stays closed (`git status --ignored` tries to open it).
 2. Edit the ignore file, with a comment saying why the rule is anchored.
 3. After: the same command into `ignored-after.txt`; the two files are identical.
 4. `git ls-files -ci --exclude-standard` prints nothing (no tracked file is now ignored).

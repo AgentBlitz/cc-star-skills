@@ -63,8 +63,10 @@ ALSO: finished roadmaps not archived (.planning/<slug>/TRACKER.md with every sta
 autopilot.sh counts: table rows holding ⬜ or 🟡 are pending, ✅ done, ⛔ blocked); the decision rows and
 the register's state (decisions.mjs --check --json; a missing register is "none", not stale); story
 lines in the root and the rules files (${STORY_PATTERNS.map((p) => `/${p.source}/${p.flags}`).join(', ')});
-and live paths into archived roadmaps (".planning/<slug>/" in a listed file outside .planning/archive/,
-where <slug> is archived and no longer live).
+and live paths into archived roadmaps (".planning/<slug>/" and a path after it, in a listed file outside
+.planning/archive/, where <slug> is archived and no longer live). A bare ".planning/<slug>/", with no path
+after it (punctuation may follow), names the old place as a scope, not a file that moved, and
+/archive-roadmap leaves it: it is listed as a scope mention and does not count toward the verdict.
 
 THE VERDICT: needed when a maximum is passed; due at ${DEFAULT_BUDGETS.dueAt * 100}% of one, or when a finished roadmap waits to be
 archived, the register is stale, or a live path points into an archived roadmap; lean otherwise.
@@ -589,6 +591,7 @@ export function measure({ root, home = os.homedir() }) {
 
   // --- live paths into archived roadmaps ---
   const livePaths = [];
+  const scopeMentions = [];
   const gone = archived.filter((s) => !liveSlugs.has(s));
   if (gone.length) {
     const re = new RegExp(`(?<![\\w/])\\.planning/(${gone.map((s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})/`, 'g');
@@ -598,7 +601,10 @@ export function measure({ root, home = os.homedir() }) {
       try { if (fs.statSync(abs).size > 4 * 1024 * 1024) continue; buf = fs.readFileSync(abs); } catch { continue; }
       if (buf.includes(0)) continue;
       buf.toString('utf8').split('\n').forEach((l, i) => {
-        for (const m of l.matchAll(re)) livePaths.push({ file: f, line: i + 1, roadmap: m[1] });
+        for (const m of l.matchAll(re)) {
+          const rest = l.slice(m.index + m[0].length);
+          (/^(?:[\w*~-]|\.[\w./*])/.test(rest) ? livePaths : scopeMentions).push({ file: f, line: i + 1, roadmap: m[1] });
+        }
       });
     }
   }
@@ -637,6 +643,7 @@ export function measure({ root, home = os.homedir() }) {
     decisions,
     stories: { patterns: STORY_PATTERNS.map((p) => `/${p.source}/${p.flags}`), count: stories.length, lines: stories },
     livePaths,
+    scopeMentions,
     verdict,
     reasons: [...needed, ...due],
   };
@@ -687,6 +694,7 @@ export function report(m) {
   out.push(`story lines: ${m.stories.count}`);
   for (const s of m.stories.lines) out.push(`  story: ${s.file}:${s.line}`);
   for (const p of m.livePaths) out.push(`live path into archived ${p.roadmap}: ${p.file}:${p.line}`);
+  for (const p of m.scopeMentions) out.push(`scope mention of archived ${p.roadmap} (not counted): ${p.file}:${p.line}`);
   return out.join('\n') + '\n';
 }
 

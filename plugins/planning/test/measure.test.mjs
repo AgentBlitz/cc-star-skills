@@ -162,6 +162,19 @@ test('due: the root at 80% of its lines', () => {
   assert.equal(run(d, ['--brief']).code, 1);
 });
 
+test('a bare .planning/<slug>/ is a scope mention: listed, not counted toward the verdict', () => {
+  const d = project({
+    'CLAUDE.md': nLines(10) + 'Lines under `.planning/old-plan/` were its own work.\n',
+    'scripts/x.mjs': "const P = '.planning/old-plan/';\n// what a session adds under .planning/old-plan/.\n",
+    '.planning/archive/old-plan/TRACKER.md': tracker(['✅']),
+  });
+  const j = json(d);
+  assert.equal(j.verdict, 'lean');
+  assert.deepEqual(j.livePaths, []);
+  assert.deepEqual(j.scopeMentions.map((p) => `${p.file}:${p.line}`), ['CLAUDE.md:11', 'scripts/x.mjs:1', 'scripts/x.mjs:2']);
+  assert.match(run(d, []).out, /scope mention of archived old-plan \(not counted\): CLAUDE\.md:11/);
+});
+
 test('due: a rules file at 256 lines, a finished roadmap waiting, and a live path into an archived one', () => {
   const d = project({
     'CLAUDE.md': nLines(10) + 'See `.planning/old-plan/PLAN.md`.\n',
@@ -377,18 +390,15 @@ test('flags: --help, an unknown flag, and no git repository', () => {
 
 // ---------- this repo ----------
 
-test('this repo: the verdict is due, naming platform-audit as waiting, in one line with no question', (t) => {
-  if (!fs.existsSync(path.join(REPO, '.planning/platform-audit/TRACKER.md'))) {
-    t.skip('platform-audit has been archived');
-    return;
-  }
+test('this repo: one budget line with no question, platform-audit archived and not waiting, nothing written', () => {
   const before = git(REPO, 'status', '--porcelain');
   const j = json(REPO);
-  assert.equal(j.verdict, 'due');
-  assert.ok(j.finished.includes('platform-audit'));
+  assert.ok(j.archived.includes('platform-audit'));
+  assert.ok(!j.finished.includes('platform-audit'));
+  assert.ok(!j.livePaths.some((p) => p.file === 'plugins/audit/test/genericity.mjs' && p.line === 30), 'the deny-list path was fixed');
   const r = run(REPO, ['--brief']);
   assert.equal(r.out.split('\n').length, 2);
-  assert.match(r.out, /^context: due — .*platform-audit/);
+  assert.match(r.out, /^context: (lean|due|needed) — /);
   assert.ok(!r.out.includes('?'));
   assert.equal(git(REPO, 'status', '--porcelain'), before);
 });

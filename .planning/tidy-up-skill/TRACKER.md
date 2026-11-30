@@ -18,7 +18,7 @@
 | 4 | The split tools | ✅ | `plugins/planning/skills/tidy-up/scripts/move.mjs`, `check-rules.mjs`, `nothing-lost.mjs`; `plugins/planning/scripts/check-paths.mjs`; `test/split-tools.test.mjs` | 139/139 tests (34 new); both genericity runs clean with `--require-deny`; validate passed; on the large fixture `move.mjs` places all 291 rules (root 22 lines, rules files 116–256), `check-rules` and `nothing-lost` pass (463 names: 452 new + 11 drop, 0 missing; 361 first words once each), every rule reassembles byte for byte, and every planted failure is caught and its restore passes | For S5: the rule-map format is `move.mjs --help` (D11: point at it, never restate it). Table `\| Lines \| First words \| To \| Also \|`; To is `root`, an area, `drop`, or `<place>#<slot>`; Also items, `;`-separated: `cut "…" [(reason)]`, `split at "…" → <area>`, `root takes "…"`, `pointer → <what>`, `drop (<reason>)`. Skeleton slots: `<!-- move: rules [slot] -->`, `<!-- move: other -->` (makes `## From the other areas`), `<!-- move: dropped -->`. Labels: `- **<name>** (from <place>): …`, which `check-rules` checks. Every paragraph of the old root is a rule the map must place (the intro and `@` imports too). `check-paths --except` takes targets, `file` or `file:line`, each with an optional ` — reason` |
 | 5 | `/tidy-up` itself | ✅ | `plugins/planning/skills/tidy-up/SKILL.md`; `reference/` (method, rule-map, quiz, loading, enforcement, register); `templates/` (root, rules-file, `roadmap/` plan, session-retire, session-register, session-split); `test/skill-lint.test.mjs`, `test/contract.test.mjs`; both manifests' descriptions | 174/174 tests (35 new: 26 skill-lint, 8 contract, 1 genericity); both genericity runs clean with `--require-deny`; validate passed; `SKILL.md` 143 lines (cap 200), description 1,034 characters; planted failures caught and restored (an unnamed reference file, a bad `/planning:` name, a reworded RULE in a tracker, a bad effort in a template) | For S6: the skill-lint table (`SKILLS` in `test/skill-lint.test.mjs`) caps archive-roadmap at 380, roadmap at 220 and session at 180 lines; S6 adds its README check there. Its `notFor` flag is set only where a description has a "Not for" today (handoff, tidy-up). `contract.test.mjs` reads `/roadmap`'s legend line and its `^> The last action` RULE line, `/archive-roadmap`'s three `grep -Ec` patterns, and `/calibrate-roadmap` 5c's "This block is what `autopilot.sh` parses" sentence: S6's edits keep those lines' form. `/tidy-up` step 4 names `/archive-roadmap` with no section pointer: S6 adds the pointer to batch mode there |
 | 6 | The hooks | ✅ | `plugins/planning/skills/archive-roadmap/SKILL.md`, `roadmap/SKILL.md`, `session/SKILL.md`; `/tidy-up`'s archive step and `reference/method.md`; `test/hooks.test.mjs`; `test/frozen/archive-guards.txt`, `contracts.txt`; the README check in `test/skill-lint.test.mjs`; README drafts | 187/187 tests (13 new: 12 hooks, 1 skill-lint); both genericity runs clean with `--require-deny`; validate passed; the guard lines and THE RULE word for word against `6fa2f65`; the D23 skills and `autopilot.sh` unchanged since `6fa2f65`; 10 planted failures caught and restored | For S7, the trial must exercise what the gate reads only as text: the batch (three roadmaps, one manifest, one question, one commit), a log that declares its roadmap and names another live one (it must move), the fix and leave lines with the `--except` file, and a fixed file that was already modified (fixed, left out of the commit). On this repo the documented searches list every line S7 expects for platform-audit, 83 in all with the 12 logs that move, and match `check-paths --old`; they also list `plugins/planning/test/measure.test.mjs:381` (it skips once platform-audit is archived) and lines in this roadmap's own plan, prompts, brief and tracker, to leave with a reason. `archive-roadmap` is 378 lines (cap now 400) |
-| 7 | Trial: the fixture and this repo (by hand) | ⛔ | | | Needs decision: run Session 7 interactively — Kam starts it with claude in cc-star-skills, then runs the fixture sessions in a second terminal with --plugin-dir (D26) |
+| 7 | Trial: the fixture and this repo (by hand) | ✅ | platform-audit archived in `51e99fd`; `scripts/measure.mjs` (scope mentions, R36); `nothing-lost.mjs` (verdict line); tidy-up `SKILL.md`, `reference/{method,enforcement,rule-map}.md`, `templates/roadmap/session-split.md`; `test/measure.test.mjs`, `test/skill-lint.test.mjs`; D28–D30, R36–R37 | Small fixture tidied in the session, measures lean, every gate clean, quiz 10/10; large fixture's roadmap valid (dry-run, frontmatter, `move.mjs --check`), retire session for `legacy-import`, 245/289 rules agree and Kam ruled on the rest (D29); audit 105/105 with its deny-list rule active; standing gate 188/188, both genericity runs clean, validate passed | For S8: compare the replay's live-path list with R36 (a bare folder is a scope); watch for pointers in the map (finding 4) and for whole-log reads; `/session` step 2 still reads `PLAN.md` whole |
 | 8 | The replay (by hand) | ⬜ | | | |
 | 9 | Evals and release 1.9.0 (by hand) | ⬜ | | | |
 
@@ -32,17 +32,56 @@ Legend: ⬜ Not started · 🟡 In progress · ✅ Done · ⛔ Blocked
 - [ ] **The push:** Kam pushes `main` and the tag `planning--v1.9.0` to `origin` and `GITLAB` after Session 9.
 - [ ] **Outside this roadmap:** user-guides' deny list was lost when that roadmap was archived, so `node plugins/user-guides/test/genericity.mjs` skips its deny-list rule. This is noted for Kam; it is not this roadmap's job.
 
-- [ ] **For S7:** `measure.mjs` finds 5 live paths into archived roadmaps on this repo (`.gitignore:16`, `.planning/platform-audit/PLAN.md:54`, `.planning/tidy-up-skill/PLAN.md:209`, `plugins/showcase/toolkit/spikes/README.md:3`, `plugins/user-guides/test/genericity.mjs:5`), so the verdict stays due after platform-audit is archived. Some are deliberate (D16); S7 decides which to fix and which to leave.
+- [x] **For S7:** `measure.mjs` finds 5 live paths into archived roadmaps on this repo (`.gitignore:16`, `.planning/platform-audit/PLAN.md:54`, `.planning/tidy-up-skill/PLAN.md:209`, `plugins/showcase/toolkit/spikes/README.md:3`, `plugins/user-guides/test/genericity.mjs:5`), so the verdict stays due after platform-audit is archived. Some are deliberate (D16); S7 decides which to fix and which to leave.
+  **S7:** `measure.mjs` now lists a bare `.planning/<slug>/` as a scope mention that does not count (R36). After the archive, 9 live
+  paths remain: user-guides' two (`.gitignore:16`, `plugins/user-guides/test/genericity.mjs:5`) and showcase's README are
+  outside this roadmap and left for Kam; the six in this plan's own files move with it when it is archived.
 
 - [ ] **For S5/S7:** on this repo's own plan and prompts, `check-paths` reports 154 of 302 paths. Most are files a later session makes, paths in the reference project, or paths relative to the plan folder rather than `prompts/`. Re-pointing needs an `--except` list, or prompts that write repo-root paths. `check-rules.mjs`'s header says 1.9.0 (S9 keeps it equal to `plugin.json`). `decisions.mjs` now has its version header too (S5); S9 keeps both equal to `plugin.json`.
 
-- [ ] **For S7:** the manifest's live-path search follows D16, so it finds paths into a plan dir. It does not look for a path to a session log that moves (`.planning/sessions/<log>.md` → the archive). If the live archive leaves one, decide whether the search should take the logs' names too.
+- [x] **For S7:** the manifest's live-path search follows D16, so it finds paths into a plan dir. It does not look for a path to a session log that moves (`.planning/sessions/<log>.md` → the archive). If the live archive leaves one, decide whether the search should take the logs' names too.
+  **S7:** the live archive left none (`git grep` finds no path to a moved log outside the archive), so the search stays as it is.
 
 - [ ] **For S7/S8:** `/session` step 2 still says to read `PLAN.md` whole before the prompt, while D14's prompts cite parts of it. The plan gave S6 only the number lookup there. Decide whether step 2 should read the parts the prompt cites.
+  **S7:** it bit again: step 2 says to read the 1,118-line `PLAN.md` whole; S7 read the parts its prompt cites. Left for S8.
 
 ## Review notes
 
 (Sessions 7 and 8 record their findings here, in counts and kinds; quotes from the reference stay in `sources/`.)
+
+### Session 7: the fixture and this repo
+
+12 findings: 7 fixed in the plugin, 2 ruled on by Kam, 3 recorded only.
+
+**Fixed** (scripts 2, skill text 4, tests 1):
+1. **`measure.mjs` counted a left scope mention as a live path,** so a correctly archived project could never measure *lean*
+   (the small fixture's `scripts/check-copy.mjs:8`, which `truth.json` says to leave). A bare `.planning/<slug>/`, with no
+   path after it (punctuation may follow), is now a scope mention: listed, not counted (R36). A test covers it.
+2. **The ignored-set command opened a forbidden folder.** `git status --porcelain --ignored` tried to open the unreadable
+   `vault/`, so the D18 comparison was empty on both sides and proved nothing. `method.md`, `enforcement.md` and the split
+   template now use `git ls-files --others --ignored --exclude-standard --directory`, which lists `vault/` without opening it
+   (R37). The skill-lint check follows.
+3. **The gate's "comment-only code" contradicted the archive.** A path the confirmed manifest fixes in code (the fixture's
+   `check-copy.mjs:7`, audit's `genericity.mjs:30`) is now allowed in `method.md`'s list (R37).
+4. **The map missed a pointer, twice** (small and large): "No console logging" stayed as text where `npm run check` enforces
+   it. SKILL step 2 named splits, cuts and "root takes" but not pointers; it now names them.
+5. **A retired component's rule survived** (large: "Legacy rows" kept, edited, in `data`). Kam ruled it drops (D29);
+   `rule-map.md` now says every rule about a retired component drops, the data it left included.
+6. **`nothing-lost.mjs` hid its failure in cut-off output.** It now ends with a verdict line (`clean`, or `FAILED, N findings`).
+7. **SKILL step 5 said "one commit"** where the run makes two (the archive's own, then the tidy's); it now says so.
+
+**Ruled on by Kam:**
+- The large map's area `tests` (43 rules) where `truth.json` says `testing`: accepted; an area's name is the project's (D29).
+- audit's `--added` test wrote its probe into the archived folder (ENOENT after the move). The scope stays (D16); the test now
+  makes the folder for its probe and removes it (D30). The "this repo" test in `measure.test.mjs` now holds after the archive
+  instead of skipping.
+
+**Recorded only** (model slips or the environment, no text change):
+- The small run printed two short session logs whole, against "Never read a session log whole", and wrote and deleted a
+  stray `/tmp/nope`.
+- The `git push` deny rule was refused by a user hook before Claude Code's own rule could act, so the probe proves the
+  refusal, not the rule.
+- The quiz agent fixed two lines after a 10/10 round without asking again; the scripted gate ran again after.
 
 ## Session log
 
@@ -237,3 +276,29 @@ Runtime: opus/high (autopilot attempt 1)
 
 - Started under autopilot, so it stopped at once by design (D26): the trial needs Kam present, and a second terminal. Row 7 is
   blocked with `Needs decision: run Session 7 interactively`. No trial work was done, and the plugin is unchanged.
+
+### Session 7 — Trial: the fixture and this repo, by hand (2026-11-30) ✅
+
+Runtime: opus, by hand (effort not recorded)
+
+- Kam answered S7's `Needs decision`: run it now (D28). Preflight: 187/187, both genericity runs clean, validate passed, 1.8.0.
+- **Small fixture:** Kam ran `/planning:tidy-up` with the working copy (its "Base directory" is the repo). It archived the three
+  finished roadmaps in one batch (one manifest, one commit) and then split the root in a second commit. Checked from here:
+  `nothing-lost`, `check-rules`, `check-paths --old` and `decisions.mjs --check` are clean; the lockfile is byte-identical; 9/9
+  tests and the copy check's 40 files are unchanged; the canary token never reached the transcript; the log holds the figures,
+  33 drop-list entries and the quiz, 10 of 10. It measured *due* because of a scope mention the archive rightly left; after
+  R36 it measures *lean*.
+- **Large fixture:** a three-session tidy-up roadmap. `autopilot.sh --dry-run` resolves session 1 (sonnet/medium); all three
+  prompts' frontmatter parses; `move.mjs --check` with §8 finds every rule (only the skeleton slots, which Session 3 writes,
+  are missing). 245 of 289 rules agree with `truth.json`. The misses were 43 rules in an area named `tests` (accepted) and
+  "Legacy rows" kept (it drops), both ruled by Kam (D29). It also missed the console-logging pointer.
+- **Live archive:** Kam ran `/planning:archive-roadmap .planning/platform-audit` with the working copy. The manifest listed
+  every item the prompt names, and raised that leaving the `--added` scope breaks its test; Kam chose to fix the test (D30).
+  Commit `51e99fd` came first. After it: audit 105/105, the deny-list rule active (18 terms), the missing register reported as
+  skipped, and the budget line printed.
+- **Fixed:** 7 findings (see Review notes). The standing gate after the fixes: 188/188 (none skipped), both genericity runs
+  clean, validate passed.
+- **Deviations:** the archive ran in a second terminal, not in this session, because this session's installed 1.8.0 has the
+  old skill text. The fixture's "no tool call names the canary folder" check was read as "the canary is never read": D17's
+  probes must name `vault/`, and they used a file that does not exist.
+

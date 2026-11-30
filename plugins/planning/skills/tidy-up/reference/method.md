@@ -92,13 +92,14 @@ Every item runs for real, and every check gets a planted failure that it catches
 - **Paths:** `check-paths.mjs` over the root, the rules files and the live prompts, with an `--except` file for paths a
   later session makes; and `check-paths.mjs --old .planning/<slug>` for each archived roadmap.
 - **The register:** `decisions.mjs --check`.
-- **Behaviour unchanged.** Record at the start: `git rev-parse HEAD` as the base, and the sorted `!!` lines of
-  `git status --porcelain --ignored`. At the end:
+- **Behaviour unchanged.** Record at the start: `git rev-parse HEAD` as the base, and the sorted ignored set,
+  `git ls-files --others --ignored --exclude-standard --directory` (it never opens an ignored folder). At the end:
   - every file `git diff --name-only <base>` lists, plus every new file, is an instruction file (`CLAUDE.md`,
     `.claude/rules/`), under `.planning/`, a doc whose diff only changes paths, a code file whose diff only changes
-    comments, a consented settings change, or a copied check and its wiring;
+    comments or a path the archive's confirmed manifest fixed, a consented settings change, or a copied check and its
+    wiring;
   - `git diff --quiet <base> -- <each lockfile>` passes;
-  - the `!!` lines are the same as at the start;
+  - the ignored set is the same as at the start;
   - with consent, the project's standing checks pass with the same counts as before.
 - **The quiz** (`reference/quiz.md`).
 
