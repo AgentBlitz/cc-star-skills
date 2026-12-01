@@ -1,0 +1,82 @@
+[
+  {
+    "query": "CLAUDE.md is too big, it's over 900 lines now and every session loads all of it. Can you split it into rules files without losing anything?",
+    "should_trigger": true
+  },
+  {
+    "query": "Our root CLAUDE.md keeps growing, every roadmap session adds another ten lines. Slim the context down please.",
+    "should_trigger": true
+  },
+  {
+    "query": "is a tidy due on this project? the last /session printed a budget line saying due and I'm not sure what it wants",
+    "should_trigger": true
+  },
+  {
+    "query": "Sessions load too much before they start here - measure what gets loaded and tell me whether it needs cleaning up.",
+    "should_trigger": true
+  },
+  {
+    "query": "tidy up the context: short root, path-scoped .claude/rules files for the API, the web app and the tests, and drop the stale stories",
+    "should_trigger": true
+  },
+  {
+    "query": "We've run seven roadmaps in this repo and decisions are scattered across eight PLAN.md files. Make a register of them and get CLAUDE.md back under 200 lines.",
+    "should_trigger": true
+  },
+  {
+    "query": "How many words does a session read before it starts in this repo? If that's too many, plan a tidy-up roadmap for it.",
+    "should_trigger": true
+  },
+  {
+    "query": "My CLAUDE.md is full of 'from session 4 of the billing roadmap...' notes. Move the rules to where they belong and cut the history out, but don't lose a rule.",
+    "should_trigger": true
+  },
+  {
+    "query": "Run the tidy-up measure on this repo and show me the report, don't change anything yet",
+    "should_trigger": true
+  },
+  {
+    "query": "Claude Code warns at start that CLAUDE.md is over the recommended length. Split it by area into .claude/rules with globs, keep the wording exactly.",
+    "should_trigger": true
+  },
+  {
+    "query": "The checkout-redesign roadmap is done - archive it and its session logs with a digest.",
+    "should_trigger": false
+  },
+  {
+    "query": "Retire these two finished plans, .planning/billing and .planning/search, in one go please.",
+    "should_trigger": false
+  },
+  {
+    "query": "archive completed roadmaps so /session stops finding them",
+    "should_trigger": false
+  },
+  {
+    "query": "Move .planning/onboarding into the archive, it was abandoned half way but I don't want it in the active tree any more.",
+    "should_trigger": false
+  },
+  {
+    "query": "Break the new reporting module into phases, with a kickoff prompt per session that fits one context window.",
+    "should_trigger": false
+  },
+  {
+    "query": "Roadmap this: we're moving from REST to GraphQL over the next month, scaffold a phased plan from docs/graphql-spec.md.",
+    "should_trigger": false
+  },
+  {
+    "query": "I have an approved plan in docs/PLAN.md. Turn it into a multi-session build plan with a tracker.",
+    "should_trigger": false
+  },
+  {
+    "query": "This repo has no CLAUDE.md yet. Look through the code and write one with the build commands and the architecture.",
+    "should_trigger": false
+  },
+  {
+    "query": "Initialise this project for Claude Code - generate the CLAUDE.md file documentation from the codebase.",
+    "should_trigger": false
+  },
+  {
+    "query": "New repo, just cloned: create a first CLAUDE.md covering how to run the tests and the folder layout.",
+    "should_trigger": false
+  }
+]

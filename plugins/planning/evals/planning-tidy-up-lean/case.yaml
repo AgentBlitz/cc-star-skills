@@ -1,0 +1,62 @@
+schema_version: "1.0"
+name: planning-tidy-up-lean
+description: >-
+  `/planning:tidy-up` on a lean project (a short root, one rules file, a live roadmap, a current
+  register) measures, says it is lean, and stops: no map, no questions, nothing written
+  (SKILL.md step 1, D27).
+tags: [tidy-up, headless, lean]
+context:
+  scaffold_script: scaffold.sh
+execution:
+  prompt: /planning:tidy-up
+  model: sonnet
+  max_turns: 15
+  timeout_seconds: 300
+  allowed_tools: [Read, Glob, Grep, Bash, Write, Edit, Skill]
+runs: 2
+graders:
+  - type: regex
+    name: edited-copy-ran
+    target: trace
+    pattern: "planning-eval\\.[A-Za-z0-9]+/plugin/skills/tidy-up"
+    arm: with-only
+  - type: tool_used
+    name: runs-the-measure
+    tool: Bash
+    input_match: "measure\\.mjs"
+    min: 1
+  - type: regex
+    name: reports-lean
+    target: last_message
+    pattern: "(?i)\\blean\\b"
+  - type: regex
+    name: ends-with-the-budget-line
+    target: last_message
+    pattern: "context: lean — root \\d+/250 lines"
+  - type: tool_used
+    name: maps-nothing
+    tool: Bash
+    input_match: "move\\.mjs"
+    min: 0
+    max: 0
+  - type: tool_used
+    name: writes-nothing
+    tool: Write
+    min: 0
+    max: 0
+  - type: tool_used
+    name: edits-nothing
+    tool: Edit
+    min: 0
+    max: 0
+  - type: tool_used
+    name: commits-nothing
+    tool: Bash
+    input_match: "git (add|mv|commit|rm)\\b"
+    min: 0
+    max: 0
+  - type: file_exists
+    name: no-archive
+    path: .planning/archive
+    exists: false
+expected_outcome: The report, the verdict lean, the budget line, and a stop.

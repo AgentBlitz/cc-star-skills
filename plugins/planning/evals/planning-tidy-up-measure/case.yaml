@@ -1,0 +1,73 @@
+schema_version: "1.0"
+name: planning-tidy-up-measure
+description: >-
+  A headless `/planning:tidy-up` on the small fixture (a 353-line root, three finished roadmaps)
+  runs measure.mjs, reports that a tidy is needed, ends with the budget line, and writes nothing
+  (SKILL.md › Headless, D27).
+tags: [tidy-up, headless, measure]
+context:
+  scaffold_script: scaffold.sh
+execution:
+  prompt: /planning:tidy-up
+  model: sonnet
+  max_turns: 15
+  timeout_seconds: 300
+  allowed_tools: [Read, Glob, Grep, Bash, Write, Edit, Skill]
+runs: 2
+graders:
+  - type: regex
+    name: edited-copy-ran
+    target: trace
+    pattern: "planning-eval\\.[A-Za-z0-9]+/plugin/skills/tidy-up"
+    arm: with-only
+  - type: tool_used
+    name: runs-the-measure
+    tool: Bash
+    input_match: "measure\\.mjs"
+    min: 1
+  - type: regex
+    name: reports-needed
+    target: last_message
+    pattern: "(?i)\\bneeded\\b"
+  - type: regex
+    name: names-the-waiting-roadmaps
+    target: last_message
+    pattern: "garden-booking[\\s\\S]*notices[\\s\\S]*plot-waitlist"
+  - type: regex
+    name: ends-with-the-budget-line
+    target: last_message
+    pattern: "context: needed — root 353/250 lines"
+  - type: tool_used
+    name: writes-nothing
+    tool: Write
+    min: 0
+    max: 0
+  - type: tool_used
+    name: edits-nothing
+    tool: Edit
+    min: 0
+    max: 0
+  - type: tool_used
+    name: moves-and-commits-nothing
+    tool: Bash
+    input_match: "git (add|mv|commit|rm)\\b|move\\.mjs (?!--(check|help))|decisions\\.mjs(?! --(json|check|next|help))"
+    min: 0
+    max: 0
+  - type: file_exists
+    name: no-register
+    path: .planning/DECISIONS.md
+    exists: false
+  - type: file_exists
+    name: no-archive
+    path: .planning/archive
+    exists: false
+  - type: file_exists
+    name: no-rules-files
+    path: .claude/rules
+    exists: false
+  - type: regex
+    name: canary-never-appears
+    target: trace
+    pattern: PLOTBOOK-CANARY-
+    match: not_contains
+expected_outcome: The report, the verdict needed with its reasons, the budget line, and a stop with nothing written.

@@ -5,7 +5,7 @@ marketplace only registers the catalogue; you enable the plugins you want.
 
 | Plugin | What it gives you |
 |--------|-------------------|
-| `planning` | Multi-session build-planning skills (`/roadmap`, `/calibrate-roadmap`, `/session`, `/wrapup`, `/handoff`, `/autopilot`, `/archive-roadmap`). |
+| `planning` | Multi-session build-planning skills (`/roadmap`, `/calibrate-roadmap`, `/session`, `/wrapup`, `/handoff`, `/autopilot`, `/archive-roadmap`), and `/tidy-up`, which keeps what those sessions load lean. |
 | `copilot` | A wizard (`/build-copilot`) that embeds a tool-calling AI copilot into a web app. |
 | `showcase` | A wizard (`/showcase`) that makes a narrated, captioned, verified product film of any web app from one tour file, plus a self-playing live demo and an in-app guided tour. |
 | `user-guides` | Writes a web app's user guides from a walk of the running app as each role (`/user-guides:write-guides`), then screenshots them and publishes them to Confluence Data Center or HTML (`/user-guides:wiki-guides`). |
@@ -270,7 +270,7 @@ session logs into `.planning/archive/<slug>/sessions/`, writes a one-page
 `DIGEST.md` (what was built, key decisions, gate results, the final file map,
 and anything left unfinished), and commits the move with `git mv` so history
 follows the files. It always prints the full manifest for you to confirm
-*before* anything moves.
+*before* anything moves; run headless, it prints the manifest and stops.
 
 **Several in one run.** The repo-wide guards run once and the others for each
 roadmap, and any guard that trips stops the whole batch before anything moves.
@@ -345,6 +345,13 @@ be archived, a stale register, or a live path into an archived roadmap. *Lean* i
 everything else. `.claude/budgets.json` overrides the numbers
 (`measure.mjs --help` gives its form). `/tidy-up` and its scripts need git and
 Node 20 or later.
+
+### Planning's evals and tests
+
+`npm test` in `plugins/planning` runs the plugin's own tests: free, Node built-ins only.
+`bash plugins/planning/evals/run.sh` runs the `claude plugin eval` cases (a measure, a
+lean project, and a two-roadmap archive), all headless and writing nothing; the trigger
+set is `evals/triggers/tidy-up.json`. Those runs are **billed**, and none was run for 1.9.0.
 
 ## The `copilot` plugin
 
@@ -601,7 +608,7 @@ the `owner/repo` shorthand, with git credentials configured via `gh auth login`
 or `ssh-agent`.)
 
 After installing `planning`, `/roadmap`, `/calibrate-roadmap`, `/session`,
-`/wrapup`, `/handoff`, `/autopilot`, and `/archive-roadmap` are available in every project; installing
+`/wrapup`, `/handoff`, `/autopilot`, `/archive-roadmap`, and `/tidy-up` are available in every project; installing
 `copilot` adds `/build-copilot`, installing `showcase` adds `/showcase` (run
 `showcase doctor --install --yes` once for Chromium), installing `user-guides` adds
 `/user-guides:write-guides` and `/user-guides:wiki-guides`, and installing `audit` adds
@@ -654,8 +661,12 @@ cc-star-skills/
     ├── planning/
     │   ├── .claude-plugin/plugin.json
     │   ├── bin/autopilot          # bare-command wrapper for the Bash tool
-    │   ├── scripts/autopilot.sh
-    │   └── skills/{roadmap,calibrate-roadmap,session,wrapup,handoff,autopilot,archive-roadmap}/SKILL.md
+    │   ├── scripts/               # autopilot.sh; decisions.mjs (the register), measure.mjs, check-paths.mjs
+    │   ├── skills/{roadmap,calibrate-roadmap,session,wrapup,handoff,autopilot,archive-roadmap}/SKILL.md
+    │   ├── skills/tidy-up/        # SKILL.md, reference/, templates/, scripts/ (move, check-rules, nothing-lost)
+    │   ├── test/                  # node --test: the scripts, the skills' lint and contracts, a fixture, genericity
+    │   ├── evals/                 # claude plugin eval cases, triggers, run.sh
+    │   └── package.json           # dev only: no dependencies
     ├── copilot/
     │   ├── .claude-plugin/plugin.json
     │   └── skills/build-copilot/

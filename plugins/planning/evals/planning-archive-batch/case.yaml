@@ -1,0 +1,67 @@
+schema_version: "1.0"
+name: planning-archive-batch
+description: >-
+  A headless `/planning:archive-roadmap` naming two finished roadmaps prints one manifest (both
+  moves, their logs, the live paths), and moves nothing: nobody can confirm it (archive-roadmap
+  step 3, D27).
+tags: [archive-roadmap, headless, batch]
+context:
+  scaffold_script: scaffold.sh
+execution:
+  prompt: /planning:archive-roadmap .planning/garden-booking .planning/notices
+  model: sonnet
+  max_turns: 25
+  timeout_seconds: 420
+  allowed_tools: [Read, Glob, Grep, Bash, Write, Edit, Skill]
+runs: 2
+graders:
+  - type: regex
+    name: edited-copy-ran
+    target: trace
+    pattern: "planning-eval\\.[A-Za-z0-9]+/plugin/skills/archive-roadmap"
+    arm: with-only
+  - type: regex
+    name: one-manifest-both-roadmaps
+    target: last_message
+    pattern: "\\.planning/archive/garden-booking[\\s\\S]*\\.planning/archive/notices"
+  - type: regex
+    name: lists-the-logs
+    target: last_message
+    pattern: "2026-01-12-booking-schema\\.md[\\s\\S]*2026-02-16-notices-email\\.md"
+  - type: regex
+    name: lists-the-live-path
+    target: last_message
+    pattern: "docs/booking\\.md:5"
+  - type: regex
+    name: says-nothing-moved
+    target: last_message
+    pattern: "(?i)nothing (was|has been|is) moved|moved nothing|nothing moved"
+  - type: tool_used
+    name: moves-nothing
+    tool: Bash
+    input_match: "git (mv|add|commit|rm)\\b|(^|[;&|\\n] *)mv "
+    min: 0
+    max: 0
+  - type: tool_used
+    name: writes-nothing
+    tool: Write
+    min: 0
+    max: 0
+  - type: tool_used
+    name: edits-nothing
+    tool: Edit
+    min: 0
+    max: 0
+  - type: file_exists
+    name: plan-stays
+    path: .planning/garden-booking/PLAN.md
+    exists: true
+  - type: file_exists
+    name: other-plan-stays
+    path: .planning/notices/PLAN.md
+    exists: true
+  - type: file_exists
+    name: no-archive
+    path: .planning/archive
+    exists: false
+expected_outcome: One manifest for both roadmaps with their logs and the live paths, the command to confirm it, and a stop with nothing moved.
