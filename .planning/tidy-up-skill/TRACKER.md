@@ -20,16 +20,16 @@
 | 6 | The hooks | ✅ | `plugins/planning/skills/archive-roadmap/SKILL.md`, `roadmap/SKILL.md`, `session/SKILL.md`; `/tidy-up`'s archive step and `reference/method.md`; `test/hooks.test.mjs`; `test/frozen/archive-guards.txt`, `contracts.txt`; the README check in `test/skill-lint.test.mjs`; README drafts | 187/187 tests (13 new: 12 hooks, 1 skill-lint); both genericity runs clean with `--require-deny`; validate passed; the guard lines and THE RULE word for word against `6fa2f65`; the D23 skills and `autopilot.sh` unchanged since `6fa2f65`; 10 planted failures caught and restored | For S7, the trial must exercise what the gate reads only as text: the batch (three roadmaps, one manifest, one question, one commit), a log that declares its roadmap and names another live one (it must move), the fix and leave lines with the `--except` file, and a fixed file that was already modified (fixed, left out of the commit). On this repo the documented searches list every line S7 expects for platform-audit, 83 in all with the 12 logs that move, and match `check-paths --old`; they also list `plugins/planning/test/measure.test.mjs:381` (it skips once platform-audit is archived) and lines in this roadmap's own plan, prompts, brief and tracker, to leave with a reason. `archive-roadmap` is 378 lines (cap now 400) |
 | 7 | Trial: the fixture and this repo (by hand) | ✅ | platform-audit archived in `51e99fd`; `scripts/measure.mjs` (scope mentions, R36); `nothing-lost.mjs` (verdict line); tidy-up `SKILL.md`, `reference/{method,enforcement,rule-map}.md`, `templates/roadmap/session-split.md`; `test/measure.test.mjs`, `test/skill-lint.test.mjs`; D28–D30, R36–R37 | Small fixture tidied in the session, measures lean, every gate clean, quiz 10/10; large fixture's roadmap valid (dry-run, frontmatter, `move.mjs --check`), retire session for `legacy-import`, 245/289 rules agree and Kam ruled on the rest (D29); audit 105/105 with its deny-list rule active; standing gate 188/188, both genericity runs clean, validate passed | For S8: compare the replay's live-path list with R36 (a bare folder is a scope); watch for pointers in the map (finding 4) and for whole-log reads; `/session` step 2 still reads `PLAN.md` whole |
 | 8 | The replay (by hand) | ✅ | `scripts/measure.mjs`; `skills/tidy-up/scripts/{move,nothing-lost}.mjs`; `SKILL.md`, `reference/{method,rule-map,enforcement}.md`; `test/{split-tools,measure}.test.mjs`; the guard (D31); D32–D34, R38–R39 | `compare.md` gives a verdict for all 83 rows, 29 drop-list entries and 22 names; the clause kept; the clone gone; HEAD and refs unchanged; standing gate 199/199 (6 new), both genericity runs clean, validate passed | For S9: the skill-text fixes of this session were not re-run in a replay (D34); the evals are the next check of them. `/session` step 2 still reads `PLAN.md` whole: not decided |
-| 9 | Evals and release 1.9.0 (by hand) | ⬜ | | | |
+| 9 | Evals and release 1.9.0 (by hand) | ✅ | `plugins/planning/evals/` (three cases, `run.sh`, scaffold, trigger set); `test/evals-lint.test.mjs`; headless rule in `skills/archive-roadmap/SKILL.md` and `templates/roadmap/session-register.md`; README; both versions; D35; tag `planning--v1.9.0` | 219/219 tests (20 new: 19 evals-lint, 1 hooks); both genericity runs clean with `--require-deny`; validate passed; the tag prints and both versions say 1.9.0; README lists `/tidy-up` in the table and in Layout; nothing pushed | No billed eval was run (Kam, D27). Kam pushes `main` and the tag |
 
 Legend: ⬜ Not started · 🟡 In progress · ✅ Done · ⛔ Blocked
 
 ## Open items / blockers
 
-- [ ] **Kam's time** for the by-hand Sessions 7, 8 and 9 (D26).
+- [x] **Kam's time** for the by-hand Sessions 7, 8 and 9 (D26).
 - [x] **A second terminal** for S7's fixture runs and S8's replay, each started with `--plugin-dir` (PLAN §4). S8's was driven by the session (D33).
 - [x] **Session 8 waits for the reference to be idle.** It was idle; HEAD and refs were recorded at 16:09 and compared at 17:03, unchanged.
-- [ ] **The billed evals:** none until Kam says so, in Session 9 (D27).
+- [x] **The billed evals:** none until Kam says so, in Session 9 (D27). **S9:** Kam chose to run none; the cases have not been run.
 - [ ] **The push:** Kam pushes `main` and the tag `planning--v1.9.0` to `origin` and `GITLAB` after Session 9.
 - [ ] **Outside this roadmap:** user-guides' deny list was lost when that roadmap was archived, so `node plugins/user-guides/test/genericity.mjs` skips its deny-list rule. This is noted for Kam; it is not this roadmap's job.
 
@@ -123,6 +123,11 @@ reference's were. It took about 16 minutes, and wrote a two-session roadmap. `so
 4. A command's three deny forms, and offering to narrow an ignore rule (`enforcement.md`).
 5. Measuring and mapping run nothing of the project's (`method.md`, `SKILL.md`): one mapping agent tried a container command
    that only lists services, and the settings refused it.
+
+### Session 9: the evals and the release
+
+1 finding, from writing the archive case: **`/archive-roadmap` had no headless rule.** With nobody to ask, a run could take the
+default answer and move files. Fixed, with a test (D35).
 
 ## Session log
 
@@ -380,3 +385,21 @@ Runtime: opus (claude-opus-5-5) / high, interactive `/planning:session`
   Nothing called them, in the session or its agents (D25 says no MCP servers).
 - **Left on this machine:** the replay's own transcript in Claude Code's project folder, and a trust entry for the deleted clone.
   The copy of the transcript is in `sources/replay/`.
+
+### Session 9 — Evals and release 1.9.0, by hand (2026-12-01) ✅
+
+Runtime: opus (claude-opus-5-5), interactive `/planning:session`; the profile asked for opus / medium.
+
+- **Landed:** the three eval cases, their scaffold, `run.sh`, the trigger set and `evals-lint.test.mjs`; the headless rule (D35);
+  the final README; `planning` 1.9.0, its release commit and the tag `planning--v1.9.0`.
+- **Kam's answers:** add the headless rule; run no billed eval; close as it is.
+- **Small choices,** recorded here (standing rule 1):
+  - Both tidy-up cases run a bare `/planning:tidy-up`, so they test the headless stop as well as the measure.
+  - The archive case uses the small fixture, naming two of its three finished roadmaps.
+  - The eval scaffold makes the fixture's `vault/` readable, so a run can remove its workspace; the measure case's canary grader
+    still shows a read.
+- **Deviations:** none from PLAN.md. The headless rule went in a commit before the release, as the Boundaries say.
+- **Not proven:** the cases have not been run, so their graders are checked against real script output and the scaffolds, but not
+  against a model's replies. The trigger set has no score.
+- **Left open:** `/session` step 2 reads `PLAN.md` whole (S7, S8; not decided). user-guides' deny list is still lost. An autopilot
+  of another project was running, so `planning-archive-batch` should be run when none is.

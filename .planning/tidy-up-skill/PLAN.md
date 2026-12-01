@@ -1,6 +1,6 @@
 # tidy-up-skill — `/tidy-up`, and the `planning` plugin's guards against growth
 
-> **Status:** Planned 29 Nov 2026: 9 sessions. Sessions 1–8 done (30 Nov 2026). `planning` goes from 1.8.0 to 1.9.0 in Session 9.
+> **Status:** Planned 29 Nov 2026: 9 sessions. All done (1 Dec 2026). `planning` went from 1.8.0 to 1.9.0 in Session 9.
 
 ## 1. Context
 
@@ -1095,7 +1095,7 @@ released and tagged.
 
 **Modified**
 - `.gitignore`: in planning; in S1; in S7's archive; in S9.
-- `plugins/planning/skills/archive-roadmap/SKILL.md`, `roadmap/SKILL.md` and `session/SKILL.md` (S6).
+- `plugins/planning/skills/archive-roadmap/SKILL.md`, `roadmap/SKILL.md` and `session/SKILL.md` (S6); the headless rule in `archive-roadmap` and `templates/roadmap/session-register.md` (S9, D35).
 - `plugins/planning/skills/tidy-up/SKILL.md` and `reference/method.md`: the archive step points at batch mode (S6).
 - `plugins/planning/.claude-plugin/plugin.json` and `.claude-plugin/marketplace.json`: the descriptions in S5, the versions in S9.
 - `README.md`: drafts in S6, final in S9.
