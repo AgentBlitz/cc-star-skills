@@ -24,6 +24,6 @@ plugins/audit/evals/results/
 **/.platform-audit/
 
 # planning plugin: tidy-up sources (reference quotes, deny list), test output, eval results
-.planning/tidy-up-skill/sources/
+.planning/archive/tidy-up-skill/sources/
 plugins/planning/test/.out/
 plugins/planning/evals/results/
