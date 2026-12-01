@@ -246,6 +246,15 @@ test('/archive-roadmap: batch mode, the precedence, one manifest, the steps afte
 
 // ---------- across the three ----------
 
+test('/archive-roadmap headless: the manifest, nothing moved, and the tidy-up roadmap\'s archive session stops', () => {
+  const step3 = flat(skill('archive-roadmap').split('## 3. Confirm the manifest')[1].split('### The live paths')[0]);
+  assert.match(step3, /\*\*Headless\*\* \(no AskUserQuestion[^)]*\): nobody can confirm, so nothing moves\. Print the manifest/);
+  assert.match(step3, /Never take a default answer\./);
+  assert.match(step3, /⛔ `Needs decision: confirm the archive manifest — /);
+  const prompt = flat(read(path.join(PLUGIN, 'skills/tidy-up/templates/roadmap/session-register.md')));
+  assert.match(prompt, /Headless, it prints the manifest and moves nothing: set row <N> to ⛔ with the `Needs decision:`/);
+});
+
 test('the three skills and /tidy-up see each other, and cite none of this roadmap\'s decision numbers', () => {
   for (const name of ['archive-roadmap', 'roadmap', 'session']) {
     const t = skill(name);

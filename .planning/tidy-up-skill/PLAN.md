@@ -419,6 +419,7 @@ Headless, it does steps 0–1, writes nothing, and stops (D7).
 | D32 | **Session 8 runs now, by hand.** Kam answered S8's `Needs decision:`: the reference's autopilot has finished and the reference stays idle until Session 8 ends, so the replay runs, from a new clone. (Kam, 30 Nov 2026) |
 | D33 | **The replay was driven by the session, not by hand.** Asked to run it in a second terminal, Kam said "you do it". The session drove the interactive replay itself, in a detached terminal, answered its forks as the reference did (the stale-clause fork, which the reference never had, by its recommended option), and accepted the folder-trust prompt for the clone. D26's other parts hold. (Kam, 30 Nov 2026, Session 8) |
 | D34 | **The replay's placement differences are accepted.** Of the reference's 83 map rows, the 18 the skill places in another file, in whole or part, and the one line the reference wrote by hand stand: which area owns a rule is a judgment (as D29 says of names). The misses that are fixed only in the skill's text are accepted without a second replay. (Kam, 30 Nov 2026, Session 8) |
+| D35 | **Headless archiving moves nothing.** `/archive-roadmap` with no AskUserQuestion prints the manifest, moves nothing and stops, and never takes a default answer; a roadmap session there sets ⛔ `Needs decision: confirm the archive manifest — …`, as the tidy-up roadmap's archive prompt now says. The plan's archive eval expected it, and no skill text said it. Kam, S9 |
 
 ### Reconciliations
 

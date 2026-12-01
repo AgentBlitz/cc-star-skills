@@ -30,6 +30,8 @@ A generated decision register, every finished roadmap archived in one commit, an
 1. **The register:** `decisions.mjs --json` first; the links file, every candidate pair read in full and linked or not;
    `decisions.mjs`, then `--check`.
 2. **The archive:** <the finished roadmaps> through `/archive-roadmap`, in one run, its manifest shown before anything moves.
+   Headless, it prints the manifest and moves nothing: set row <N> to ⛔ with the `Needs decision:` its step 3 gives, write the
+   session summary, commit, and **stop**.
    Then write the register again: the moves changed its source paths.
 3. **The root:** point "Before you start" at the register, and add `decisions.mjs --check` to the standing checks. Touch
    nothing else in it.

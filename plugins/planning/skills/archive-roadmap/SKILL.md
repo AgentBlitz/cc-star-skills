@@ -147,6 +147,12 @@ no logs* · *Let me adjust the list*. The last option hands control back as free
 3 and 7, add 12, leave 31"), which you apply and re-print. Each of the other answers accepts
 the live paths' proposed actions as printed.
 
+**Headless** (no AskUserQuestion, as in `claude -p` or under autopilot): nobody can confirm, so
+nothing moves. Print the manifest, with any guard that wants a confirmation above it, then say
+that nothing was moved and give the command to run interactively, and stop. Never take a default
+answer. A roadmap session that gets here marks its row ⛔ `Needs decision: confirm the archive
+manifest — <the four answers>`.
+
 ### The live paths into the old places
 
 The move breaks every path that points into a plan dir. Find them now, so that they are in
