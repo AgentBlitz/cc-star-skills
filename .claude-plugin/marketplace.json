@@ -6,7 +6,7 @@
     {
       "name": "planning",
       "source": "./plugins/planning",
-      "version": "1.9.0",
+      "version": "1.10.0",
       "license": "MIT",
       "description": "Multi-session build planning skills (roadmap, calibrate-roadmap, session, wrapup, handoff, autopilot, archive-roadmap, tidy-up).",
       "author": { "name": "Kam Star" }

@@ -43,9 +43,16 @@ Mark the row 🟡 in TRACKER.md if it isn't already.
 
 Carry out the session's **Do** list, strictly respecting its **Boundaries** ("do not" items). Reuse existing code and patterns surfaced in PLAN.md. Stay within this session's scope — do not pull work forward from later sessions.
 
+**Under the record rule** — when `.claude/rules/record.md` exists; without it, skip this — keep the record as you work, as the rule says:
+- when behaviour changes, change the spec it names, in this session's commit;
+- add a line under `## Unreleased` in `CHANGELOG.md` for every change a user can see;
+- when a plan's numbered rows changed, write the register again: `node "${CLAUDE_PLUGIN_ROOT}/scripts/decisions.mjs"`.
+
 ## 4. Run the verification gate
 
 Run the session's **Verification gate** for real (tests, builds, curl checks, dry-runs — whatever it specifies).
+
+**Under the record rule, the gate has one more check:** `node "${CLAUDE_PLUGIN_ROOT}/scripts/record.mjs"`. Run it once the summary is written (step a) and before the commit; add `--base <commit>` with the commit the session started from if it has committed already. The summary says `Spec unchanged: <why>` on a line of its own when the spec did not change, and `Changelog unchanged: <why>` when nothing a user can see changed. On FAIL, fix what it names and run it again; a FAIL you cannot fix is a failed gate.
 
 ### On FAIL
 1. Mark the TRACKER row **⛔ Blocked** with a one-line blocker description.

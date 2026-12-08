@@ -2,7 +2,7 @@
 name: roadmap
 description: Turn a large goal — or a set of existing planning/spec docs, or an already-approved plan — into a phased, multi-session build plan where each session fits one fresh context window and carries its own model/effort runtime profile. Triggers on "break this into sessions", "make a multi-session plan", "roadmap this", "scaffold a phased plan". Produces .planning/<slug>/ with PLAN.md, TRACKER.md, and one kickoff prompt per session. Not for work that fits one context window (use plan mode), running a roadmap's next session (that is /session), or slimming what sessions load (that is /tidy-up).
 allowed-tools: [Read, Write, Glob, Grep, Bash, Agent, AskUserQuestion]
-argument-hint: "[goal | docs path | approved plan]"
+argument-hint: "[goal | docs path | approved plan] [record=yes|no] [spec=<path>]"
 effort: max
 ---
 
@@ -52,6 +52,7 @@ Use `AskUserQuestion` for a *short* set of questions only. Don't over-ask — sk
 - **Session granularity** — roughly how many sessions (e.g. ~6–8), so each fits one fresh context window.
 - **Where scope ends** — the last thing this plan delivers (and what's explicitly out of scope / a later phase).
 - **Genuine domain forks** — only real either/or decisions surfaced in step 1 that change the plan's shape. Settle them **now**: an unattended session cannot ask, and a decision the plan leaves open becomes a ⛔ `Needs decision:` stop later.
+- **Keep the record** — ask it in this first round, in these words: *"Keep the record: a living spec, a decision register and a change log?"* The default is yes when a spec is given, and no otherwise. Never ask when `.claude/rules/record.md` exists (the record is kept already), or when `$ARGUMENTS` answers it: `record=yes` or `record=no`, and `spec=<path>` for the spec (`docs/spec.md` when none is named). With nobody to ask, take the default and say so. A yes runs *Keep the record* in step 3.
 
 ## 3. Write `.planning/<slug>/PLAN.md`
 
@@ -94,6 +95,17 @@ Every plan's §4 carries this paragraph, and `/session` step 4 follows it:
 
 > **Lasting rules.** A rule a session makes that outlives the session goes in `.claude/rules/<area>.md` for its area, or in the root `CLAUDE.md` only if it holds in every session. It never carries its story ("from session N …"), and it keeps its decision number. A project with no rules files puts it in the root, and the budget line says when a tidy is due; with no root either, it goes in this section.
 
+### Keep the record
+
+Only on a yes in step 2. A project that answers no, or is never asked, sees none of this.
+
+1. **The D-row.** Add one decision to §3, in the numbered form, titled **Keep the record.** It names the spec's path, and says that every session keeps the spec, `CHANGELOG.md` and the register current under `.claude/rules/record.md`.
+2. **The rule.** Write `.claude/rules/record.md` from `templates/record.md`, with the spec's path for `<spec>` and the row's number for `<D-number>`. Change nothing else in it: `record.mjs` reads its two paths.
+3. **The change log.** Create `CHANGELOG.md` as `# Changelog`, a blank line and `## Unreleased` when it is missing; when it exists without `## Unreleased`, add that heading above its first `## ` heading.
+4. **The register.** Once §3 is final, build `.planning/DECISIONS.md`: `node "${CLAUDE_PLUGIN_ROOT}/scripts/decisions.mjs"`, then `--check`. If it refuses, report its findings, and the record runs without a register until `/tidy-up` makes one. Without Node, say the register was skipped.
+
+The spec itself may not exist yet: the first session that changes behaviour writes it. From here on `/session` and `/wrapup` keep the record, and `/archive-roadmap` dates the release.
+
 ## 4. Calibrate runtime profiles — the second pass
 
 Only now, with **every** session written down, rate them: which model and how much effort each one needs. Do it as a separate pass, not while drafting — difficulty is only visible relative to the whole set, and it is a different axis from sizing (reasoning density, not context volume).
@@ -131,6 +143,7 @@ One self-contained kickoff prompt per session. Each file:
 
 Print to the user:
 - The directory created and the file count.
+- Whether the record is kept, and the files *Keep the record* wrote or skipped.
 - The number of sessions, and the **runtime table** from step 4 (`# | Session | Model | Effort | Why`).
 - How to start: paste `.planning/<slug>/prompts/session-1.md` into a fresh session, **or** just run `/session`; `/autopilot` runs them all unattended and applies each session's profile with no flags.
 - That `/calibrate-roadmap` re-rates the sessions later if one blocks or autopilot has to escalate.
@@ -144,5 +157,5 @@ Print to the user:
 - **Leave no open decisions in the plan.** Unattended sessions can't ask; settle forks in step 2 and record them in PLAN.md §3, as numbered rows.
 - **Never restate a decision where its number will do,** and never send a session through a whole older plan.
 - **Reference the shared session-summary format** (defined in the `wrapup` skill) and the calibration rubric (defined in the `calibrate-roadmap` skill); never restate or fork them.
-- Don't add files beyond `PLAN.md`, `TRACKER.md`, and `prompts/session-*.md`. The two exceptions sit beside the plan dirs: `.planning/DECISIONS.md`, written again when it exists, and `.planning/decision-links.json`, which gains this plan's links.
+- Don't add files beyond `PLAN.md`, `TRACKER.md`, and `prompts/session-*.md`. The two exceptions sit beside the plan dirs: `.planning/DECISIONS.md`, written again when it exists, and `.planning/decision-links.json`, which gains this plan's links. Keeping the record adds three: `.claude/rules/record.md`, `CHANGELOG.md` and the register.
 - **Old projects keep working:** with Node, git, a root `CLAUDE.md`, `.claude/rules/` or a register missing, say what was skipped and carry on. Without Node, the next numbers come from step 1's `git grep`.

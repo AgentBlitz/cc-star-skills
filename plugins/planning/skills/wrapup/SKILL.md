@@ -1,7 +1,7 @@
 ---
 name: wrapup
 description: Commit all changes and write a session summary to .planning/sessions/ for context continuity across conversations.
-allowed-tools: [Bash, Write]
+allowed-tools: [Bash, Read, Edit, Write]
 argument-hint: "[no-commit | summary-only]"
 context: fork
 ---
@@ -71,6 +71,16 @@ Suggested opening prompt for next session:
 > "<a prompt the user could paste to quickly re-establish context>"
 ```
 
+## 2b. Keep the record
+
+Only when `.claude/rules/record.md` exists; without it, skip this step. The rule holds outside a roadmap too:
+
+- When behaviour changed, the spec the rule names changes in this commit. When it did not, the summary says `Spec unchanged: <why>` on a line of its own.
+- Every change a user can see gets a line under `## Unreleased` in `CHANGELOG.md`. When there is none, the summary says `Changelog unchanged: <why>`.
+- When a plan's numbered rows changed, write the register again: `node "${CLAUDE_PLUGIN_ROOT}/scripts/decisions.mjs"`.
+
+Then run `node "${CLAUDE_PLUGIN_ROOT}/scripts/record.mjs"` (with `--base <commit>` when this conversation committed earlier, giving the commit it started from). On FAIL, fix what it names and run it again. If it still fails, commit anyway, so no work is lost, and put the FAIL and its reason first in the report.
+
 ## 3. Commit
 
 - Stage all relevant changed files **including the session summary file** (avoid secrets like `.env`, credentials, etc.).
@@ -83,6 +93,7 @@ Suggested opening prompt for next session:
 
 Print a short confirmation:
 - Commit hash (if a commit was made)
+- Under the record rule, what `record.mjs` printed last
 - Path to the session summary file
 - A one-line note about the most important next step (if any)
 

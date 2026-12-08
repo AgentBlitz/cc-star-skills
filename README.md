@@ -251,6 +251,44 @@ roadmap (`old-slug/D4`), and the project-wide sequence starts after the highest
 number found. A project with no register works as before: the next number comes
 from the `PLAN.md` files, and the skills say what they skipped.
 
+### Keep the record
+
+`/roadmap` asks one more question in its first round: *Keep the record: a
+living spec, a decision register and a change log?* Answer it up front to skip
+the question, which is how a headless run never asks:
+
+```text
+/roadmap docs/idea.md record=yes spec=docs/spec.md
+/roadmap docs/idea.md record=no
+```
+
+The default is yes when a spec is given. A yes adds a decision row and writes
+three files: `.claude/rules/record.md`, the lasting rule; `CHANGELOG.md`, with
+`## Unreleased`; and the register, `.planning/DECISIONS.md`. A project that
+has the rule already is never asked again.
+
+From then on, every `/session` and every `/wrapup`:
+
+- changes the spec in the same commit when behaviour changes, or writes
+  `Spec unchanged: <why>` in its summary;
+- adds a line under `## Unreleased` for every change a user can see, or writes
+  `Changelog unchanged: <why>`;
+- writes the register again when a plan's numbered rows changed;
+- runs the check before the commit. In `/session` it is part of the gate.
+
+```bash
+node <plugin-path>/scripts/record.mjs                  # PASS or FAIL, with the reason
+node <plugin-path>/scripts/record.mjs --base <commit>  # when the session committed already
+node <plugin-path>/scripts/record.mjs --help           # what each check reads
+```
+
+The check fails when a file outside `docs/`, `.planning/` and `.claude/`
+changed but `CHANGELOG.md` gained no line under `## Unreleased`, when the spec
+did not change and no summary says why, or when the register is stale.
+`/archive-roadmap` then turns `## Unreleased` into `## <date> — <the roadmap's
+title>`, under a new empty `## Unreleased`. A project that answered no sees no
+change.
+
 ### Archiving finished roadmaps
 
 `.planning/` only grows. A finished roadmap's `PLAN.md`, `TRACKER.md` and 50-odd
@@ -263,6 +301,7 @@ re-discovering dead roadmaps. `/archive-roadmap` retires one:
 /archive-roadmap .planning/<slug>   # or name one
 /archive-roadmap .planning/<slug> force   # archive even with pending/blocked rows
 /archive-roadmap .planning/<a> .planning/<b>   # several, in one run
+/archive-roadmap .planning/<slug> answer=certain   # headless: take the Certain logs
 ```
 
 It moves the plan dir to `.planning/archive/<slug>/`, sweeps that roadmap's
@@ -270,7 +309,8 @@ session logs into `.planning/archive/<slug>/sessions/`, writes a one-page
 `DIGEST.md` (what was built, key decisions, gate results, the final file map,
 and anything left unfinished), and commits the move with `git mv` so history
 follows the files. It always prints the full manifest for you to confirm
-*before* anything moves; run headless, it prints the manifest and stops.
+*before* anything moves; run headless, it prints the manifest and stops, unless
+you typed `answer=certain`, which answers *Certain only* and nothing else.
 
 **Several in one run.** The repo-wide guards run once and the others for each
 roadmap, and any guard that trips stops the whole batch before anything moves.
@@ -661,7 +701,7 @@ cc-star-skills/
     ├── planning/
     │   ├── .claude-plugin/plugin.json
     │   ├── bin/autopilot          # bare-command wrapper for the Bash tool
-    │   ├── scripts/               # autopilot.sh; decisions.mjs (the register), measure.mjs, check-paths.mjs
+    │   ├── scripts/               # autopilot.sh; decisions.mjs (the register), record.mjs, measure.mjs, check-paths.mjs
     │   ├── skills/{roadmap,calibrate-roadmap,session,wrapup,handoff,autopilot,archive-roadmap}/SKILL.md
     │   ├── skills/tidy-up/        # SKILL.md, reference/, templates/, scripts/ (move, check-rules, nothing-lost)
     │   ├── test/                  # node --test: the scripts, the skills' lint and contracts, a fixture, genericity

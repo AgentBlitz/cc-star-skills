@@ -2,7 +2,7 @@
 name: archive-roadmap
 description: Retire one finished roadmap, or several in one run — move .planning/<slug>/ and its session logs into .planning/archive/<slug>/, write a one-page DIGEST.md of what was built, fix the live paths into the old place, and commit the move. Triggers on "archive the roadmap", "retire this plan", "the roadmap is done — clean it up", "archive completed roadmaps", "/archive-roadmap". Produces .planning/archive/<slug>/ holding the original plan dir, its session logs, and DIGEST.md. Not for a CLAUDE.md or rules files that have grown (that is /tidy-up), or for running a roadmap's next session (that is /session).
 allowed-tools: [Read, Write, Edit, Bash, Glob, Grep, AskUserQuestion, Agent]
-argument-hint: "[plan-dir ...] [force]"
+argument-hint: "[plan-dir ...] [force] [answer=certain]"
 ---
 
 # Archive Roadmap — Retire a Finished Plan
@@ -151,7 +151,9 @@ the live paths' proposed actions as printed.
 nothing moves. Print the manifest, with any guard that wants a confirmation above it, then say
 that nothing was moved and give the command to run interactively, and stop. Never take a default
 answer. A roadmap session that gets here marks its row ⛔ `Needs decision: confirm the archive
-manifest — <the four answers>`.
+manifest — <the four answers>`. The one exception is `answer=certain`, typed in `$ARGUMENTS`: it
+answers *Certain only*, the live paths' actions included, and the run goes on. It answers nothing
+else: a guard that wants a confirmation, or incomplete rows without `force`, still stops it as above.
 
 ### The live paths into the old places
 
@@ -293,6 +295,10 @@ the move or blocks the commit.
 5. **The `/tidy-up` candidates** (report only; edit nothing): the story lines that name an
    archived roadmap, by slug or by title. They are the `file:line` entries of `stories.lines` in
    `measure.mjs --json`, read through a script; keep the lines that name one.
+6. **The release heading**, only when `.claude/rules/record.md` exists: run
+   `node "${CLAUDE_PLUGIN_ROOT}/scripts/record.mjs" --release "<title>" --date <date +%F>`, the title being
+   the moved `PLAN.md`'s first heading without its `# ` (in batch mode, the titles joined by ` · `). It
+   turns `## Unreleased` into `## <YYYY-MM-DD> — <title>`, under a new empty `## Unreleased`.
 
 ## 7. Write DIGEST.md and commit
 
@@ -315,11 +321,11 @@ Commit with an **explicit pathspec**:
 ```bash
 git add -- <archive>/<slug>/DIGEST.md          # new: a pathspec commit skips a file git doesn't know
 git commit -m "<message in the repo's convention>" -- <old-plan-dir> <archive>/<slug> <each moved log path> \
-  <each fixed file> .planning/DECISIONS.md .planning/decision-links.json .gitignore
+  <each fixed file> .planning/DECISIONS.md .planning/decision-links.json CHANGELOG.md .gitignore
 ```
 
 - **The second line is what step 6 changed.** List each fixed file by name, and the register,
-  the links file and `.gitignore` only when this run changed them and git tracks them: a path
+  the links file, `CHANGELOG.md` and `.gitignore` only when this run changed them and git tracks them: a path
   git doesn't know fails the whole commit. A file the manifest marked as already modified stays
   out, because the commit would sweep up work that isn't this run's; the report names it.
 - **In batch mode, one commit** carries the old dir, the archive dir, the logs and the digest of
@@ -346,6 +352,7 @@ Print to the user, for each roadmap where it differs:
 - The live paths fixed and left (with each reason), any fixed file left out of the commit, and
   any hit the check found that the manifest never listed.
 - The register written again, or that the step was skipped and why.
+- The release heading `record.mjs` wrote, or why not (no record rule, or nothing to release).
 - The `/tidy-up` candidates, as `file:line`, when there are any.
 - The budget line, as `measure.mjs --brief` printed it (or that it was skipped). It is a
   statement; never turn it into a question.
