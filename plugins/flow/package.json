@@ -1,0 +1,12 @@
+{
+  "name": "flow-dev",
+  "private": true,
+  "type": "module",
+  "description": "Dev-only: the plugin's own tests. They need Node only, and no install.",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test --test-concurrency=1 \"test/*.test.mjs\""
+  }
+}

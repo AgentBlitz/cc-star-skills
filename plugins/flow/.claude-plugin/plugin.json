@@ -1,0 +1,10 @@
+{
+  "name": "flow",
+  "version": "0.1.0",
+  "license": "MIT",
+  "description": "Four skills for one grown-up way to build, from an idea to tested code: grill-me questions a plan until it is clear, prototype answers a design question with throwaway code, to-spec writes the one living spec to docs/spec.md, and tdd builds it test-first. Adapted from Matt Pocock's skills (MIT).",
+  "author": { "name": "Kam Star", "email": "kam@kamstar.net" },
+  "homepage": "https://github.com/AgentBlitz/cc-star-skills",
+  "repository": "https://github.com/AgentBlitz/cc-star-skills",
+  "keywords": ["flow", "grill-me", "prototype", "spec", "tdd", "devcontainer"]
+}

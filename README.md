@@ -10,6 +10,7 @@ marketplace only registers the catalogue; you enable the plugins you want.
 | `showcase` | A wizard (`/showcase`) that makes a narrated, captioned, verified product film of any web app from one tour file, plus a self-playing live demo and an in-app guided tour. |
 | `user-guides` | Writes a web app's user guides from a walk of the running app as each role (`/user-guides:write-guides`), then screenshots them and publishes them to Confluence Data Center or HTML (`/user-guides:wiki-guides`). |
 | `audit` | Audits a web platform from the user's side (`/audit:platform-audit <url>`): walks the signed-in app read-only and slowly in your own Chrome, reads its public JavaScript for what the screens can't show, and writes a report of every screen, field and feature, with an appendix of UI labels. |
+| `flow` | Four skills for building from an idea to tested code, adapted from Matt Pocock's skills: `/flow:grill-me`, `/flow:prototype`, `/flow:to-spec` (one living spec in `docs/spec.md`) and `/flow:tdd`. |
 
 ## The `planning` plugin
 
@@ -628,6 +629,51 @@ no Chrome, and a check), all headless; the trigger set is `evals/triggers/platfo
 The runs are **billed**, and none was run while the plugin was built; the plugin's own tests (`npm test` in `plugins/audit`, against a local fixture
 portal) are free.
 
+## The `flow` plugin
+
+Four skills for one way to build, from an idea to tested code. Each step leaves something
+behind that the next one reads, so the build is never one long chat.
+
+| Skill | What it does |
+|-------|--------------|
+| `/flow:grill-me` | Questions a plan or a design until it is clear. It asks in rounds, numbers each question and gives its own recommended answer, looks up facts itself, and leaves every decision to you. |
+| `/flow:prototype` | Answers a design question with throwaway code, before the real build: a few switchable variants of a page, or a one-file demo of the logic. It runs with the project's own start command, and inside its devcontainer when it has one. The chosen variant and why go in the spec, or in `NOTES.md` until there is one. |
+| `/flow:to-spec` | Turns the conversation into a spec, with no new interview, and writes it to `docs/spec.md`. A project has one living spec: a new feature adds to it. |
+| `/flow:tdd` | Builds it test-first, one slice at a time, at seams you agree first. The tests run inside the devcontainer when the project has one. A feature is done when there is one passing end-to-end test for each thing a user can do. |
+
+`grill-me` and `to-spec` run only when you type them. `prototype` and `tdd` can also be picked
+by Claude when you ask for a prototype or for test-first work. With `planning` in between
+(`/roadmap` turns the spec into sessions, `/session` and `/autopilot` build them), a new feature
+goes round again from the spec.
+
+**Inside a devcontainer.** `prototype` and `tdd` check for `/.dockerenv`. If it is there,
+Claude is already inside the container; if not, and the project has a `.devcontainer/`, they ask
+you to reopen the project in its container or use `devcontainer exec`.
+
+**Install it** from GitHub:
+
+```text
+/plugin marketplace add AgentBlitz/cc-star-skills
+/plugin install flow@cc-star-skills
+```
+
+or from a GitLab mirror of this repository (it needs a git sign-in, by `ssh-agent` or a stored
+https credential):
+
+```text
+/plugin marketplace add https://<your-gitlab-host>/<group>/cc-star-skills.git
+/plugin install flow@cc-star-skills
+```
+
+**Credit.** The four skills are adapted from [Matt Pocock's skills](https://github.com/mattpocock/skills)
+(MIT), at a pinned commit. Each `SKILL.md` names its source, licence and commit in its
+frontmatter, with what was changed; [THIRD-PARTY-NOTICES.md](plugins/flow/THIRD-PARTY-NOTICES.md)
+carries the licence and the list of files. The changes are few: the devcontainer, `docs/spec.md`
+in place of an issue tracker, and when a feature is done. `grill-me` carries the text of
+upstream's `grilling` skill, which upstream's `grill-me` calls.
+
+The plugin's own tests are `npm test` in `plugins/flow`. They need Node 20 or later, and no install.
+
 ## Install
 
 ```text
@@ -637,6 +683,7 @@ portal) are free.
 /plugin install showcase@cc-star-skills
 /plugin install user-guides@cc-star-skills
 /plugin install audit@cc-star-skills
+/plugin install flow@cc-star-skills
 ```
 
 Each plugin installs independently — take any of them, or none (`showcase` brings
@@ -652,7 +699,8 @@ After installing `planning`, `/roadmap`, `/calibrate-roadmap`, `/session`,
 `copilot` adds `/build-copilot`, installing `showcase` adds `/showcase` (run
 `showcase doctor --install --yes` once for Chromium), installing `user-guides` adds
 `/user-guides:write-guides` and `/user-guides:wiki-guides`, and installing `audit` adds
-`/audit:platform-audit`.
+`/audit:platform-audit`, and installing `flow` adds `/flow:grill-me`, `/flow:prototype`,
+`/flow:to-spec` and `/flow:tdd`.
 
 `showcase` installs **switched off**, so it stays out of the projects that don't use it. Turn
 it on where you want it, from that project's root:
@@ -690,6 +738,7 @@ its entry in `.claude-plugin/marketplace.json` and its own
 /plugin update showcase@cc-star-skills
 /plugin update user-guides@cc-star-skills
 /plugin update audit@cc-star-skills
+/plugin update flow@cc-star-skills
 ```
 
 ## Layout
@@ -731,13 +780,21 @@ cc-star-skills/
     │   ├── test/                  # node --test for every script
     │   ├── evals/                 # claude plugin eval cases, scripted cases, run.sh
     │   └── package.json           # dev only: playwright-core for the tests
-    └── audit/
+    ├── audit/
+    │   ├── .claude-plugin/plugin.json
+    │   ├── skills/platform-audit/ # SKILL.md, reference/, templates/, scripts/ (probe, inventory, bundle, appendix, check-audit)
+    │   ├── fixtures/partner-portal/ # a local SPA with hidden routes and its truth.json
+    │   ├── test/                  # node --test: bundles, samples with planted defects, scorer, genericity
+    │   ├── evals/                 # claude plugin eval cases, triggers, run.sh
+    │   └── package.json           # dev only: playwright-core for the tests
+    └── flow/
         ├── .claude-plugin/plugin.json
-        ├── skills/platform-audit/ # SKILL.md, reference/, templates/, scripts/ (probe, inventory, bundle, appendix, check-audit)
-        ├── fixtures/partner-portal/ # a local SPA with hidden routes and its truth.json
-        ├── test/                  # node --test: bundles, samples with planted defects, scorer, genericity
-        ├── evals/                 # claude plugin eval cases, triggers, run.sh
-        └── package.json           # dev only: playwright-core for the tests
+        ├── skills/{grill-me,to-spec}/SKILL.md
+        ├── skills/prototype/      # SKILL.md, UI.md, LOGIC.md
+        ├── skills/tdd/            # SKILL.md, tests.md, mocking.md
+        ├── THIRD-PARTY-NOTICES.md # upstream's MIT licence, and which file came from where
+        ├── test/                  # node --test: manifest, credit, notes, hosts
+        └── package.json           # dev only: no dependencies
 ```
 
 ### Developing the `showcase` plugin

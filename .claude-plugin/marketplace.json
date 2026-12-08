@@ -1,6 +1,6 @@
 {
   "name": "cc-star-skills",
-  "description": "Kam Star's Claude Code plugins: multi-session build planning (roadmap/calibrate-roadmap/session/wrapup/handoff/autopilot/archive-roadmap), an embedded-AI-copilot build wizard, narrated product films and tours for any web app (showcase), user guides written from a walk of the app, then illustrated and published to Confluence or HTML (user-guides), and read-only audits of a web platform from the user's side, mapping every screen, field and feature (audit).",
+  "description": "Kam Star's Claude Code plugins: multi-session build planning (roadmap/calibrate-roadmap/session/wrapup/handoff/autopilot/archive-roadmap), an embedded-AI-copilot build wizard, narrated product films and tours for any web app (showcase), user guides written from a walk of the app, then illustrated and published to Confluence or HTML (user-guides), read-only audits of a web platform from the user's side, mapping every screen, field and feature (audit), and the flow from an idea to tested code: grill-me, prototype, to-spec and tdd (flow).",
   "owner": { "name": "Kam Star", "email": "kam@kamstar.net" },
   "plugins": [
     {
@@ -41,6 +41,14 @@
       "version": "1.0.0",
       "license": "MIT",
       "description": "Audit a web platform from the user's side: walk the signed-in app read-only and slowly in your own Chrome, read its public JavaScript as text for what the screens can't show, and write a report of every screen, field and feature, with an appendix of UI labels (platform-audit).",
+      "author": { "name": "Kam Star" }
+    },
+    {
+      "name": "flow",
+      "source": "./plugins/flow",
+      "version": "0.1.0",
+      "license": "MIT",
+      "description": "Four skills for building from an idea to tested code, adapted from Matt Pocock's skills (MIT): grill-me, prototype, to-spec (one living spec in docs/spec.md) and tdd, with the devcontainer used when a project has one.",
       "author": { "name": "Kam Star" }
     }
   ]
